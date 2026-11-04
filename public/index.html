@@ -1,0 +1,2654 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Electrónica del Nordeste - Catálogo & Ventas</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* MARCO Y EFECTO DE FUEGO PARA PRODUCTOS EN OFERTA */
+        @keyframes fireGlow {
+            0% { box-shadow: 0 0 8px rgba(245, 158, 11, 0.7), 0 0 15px rgba(220, 38, 38, 0.5); border-color: #f59e0b; }
+            50% { box-shadow: 0 0 16px rgba(239, 68, 68, 0.9), 0 0 25px rgba(245, 158, 11, 0.7); border-color: #ef4444; }
+            100% { box-shadow: 0 0 8px rgba(245, 158, 11, 0.7), 0 0 15px rgba(220, 38, 38, 0.5); border-color: #f59e0b; }
+        }
+        .fire-border {
+            border: 2.5px solid #f59e0b;
+            animation: fireGlow 1.8s infinite alternate ease-in-out;
+            position: relative;
+        }
+        /* LLAMAS ALREDEDOR DE LA FOTO DE LOS PRODUCTOS EN OFERTA */
+        .fire-frame { position: relative; isolation: isolate; }
+        .fire-frame > .fire-inner { position: relative; z-index: 2; }
+        .flames { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+        .flame {
+            position: absolute; width: 26px; height: 40px; margin-left: -13px;
+            border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%;
+            background: radial-gradient(ellipse at 50% 85%, #fffbe0 0%, #ffd23f 22%, #ff8a00 48%, #ff2d00 70%, rgba(255,0,0,0) 78%);
+            filter: blur(1.2px); transform-origin: 50% 100%; opacity: .95;
+            animation: flameFlicker var(--d, .9s) ease-in-out infinite alternate; animation-delay: var(--delay, 0s);
+        }
+        .flame.side { width: 22px; height: 34px; margin-left: 0; margin-top: -17px; }
+        .flames::after {
+            content: ''; position: absolute; inset: -6px; border-radius: 1.25rem;
+            box-shadow: 0 0 18px 4px rgba(255, 110, 0, .55), 0 0 36px 8px rgba(255, 40, 0, .3);
+            animation: fireGlow 1.8s infinite alternate ease-in-out; border: 0 solid transparent;
+        }
+        @keyframes flameFlicker {
+            0% { transform: rotate(var(--r, 0deg)) scale(.85, .8) translateY(2px); opacity: .75; }
+            40% { transform: rotate(calc(var(--r, 0deg) - 6deg)) scale(1.05, 1.15) translateY(-2px); opacity: 1; }
+            100% { transform: rotate(calc(var(--r, 0deg) + 5deg)) scale(.95, 1.35) translateY(-4px); opacity: .9; }
+        }
+        @media (prefers-reduced-motion: reduce) { .flame, .flames::after { animation: none; } }
+        .out-of-stock img { filter: grayscale(1); opacity: .55; }
+        /* VENTANA DE PRODUCTO CON ZOOM */
+        .zoom-box { overflow: hidden; cursor: zoom-in; touch-action: manipulation; }
+        .zoom-box img { transition: transform .25s ease; will-change: transform; }
+        .zoom-box.zoomed { cursor: zoom-out; }
+        .zoom-box.zoomed img { transform: scale(2.3); }
+        @keyframes modalIn { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
+        .modal-in { animation: modalIn .22s ease-out; }
+        .swatch { box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+        .search-preview mark { background: rgba(99,102,241,.35); color: inherit; border-radius: 3px; padding: 0 1px; }
+    </style>
+</head>
+<body id="app-body" class="bg-gray-950 text-gray-100 flex flex-col min-h-screen antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-300">
+
+    <!-- BARRA LATERAL (MENÚ DESPLEGABLE) -->
+    <div id="sidebar-overlay" onclick="toggleSidebarMenu()" class="fixed inset-0 bg-black/60 z-40 hidden backdrop-blur-xs"></div>
+    <div id="sidebar-menu" class="fixed top-0 left-0 bottom-0 w-80 bg-gray-900 text-gray-100 z-50 transform -translate-x-full transition-transform duration-300 shadow-2xl flex flex-col border-r border-gray-800">
+        <div class="p-4 bg-indigo-950 flex items-center justify-between border-b border-indigo-900">
+            <h3 class="font-extrabold text-base flex items-center gap-2"><i class="fa-solid fa-bars-staggered text-indigo-400"></i> Categorías</h3>
+            <button onclick="toggleSidebarMenu()" class="text-gray-300 hover:text-white text-xl font-bold">&times;</button>
+        </div>
+        <div id="sidebar-categories-list" class="flex-1 overflow-y-auto p-4 space-y-2">
+            <!-- RENDERIZADO DINÁMICO DE CATEGORÍAS -->
+        </div>
+        <div id="sidebar-footer" class="p-4 bg-gray-950 border-t border-gray-800 space-y-2">
+            <button onclick="openWholesaleModal(); toggleSidebarMenu();" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold shadow transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-store"></i> Modo Mayorista
+            </button>
+            <button onclick="openBossModal(); toggleSidebarMenu();" class="w-full py-2 bg-gray-800 hover:bg-gray-700 text-amber-300 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-user-gear"></i> Modo Jefe
+            </button>
+        </div>
+    </div>
+
+    <!-- BARRA SUPERIOR INFORMATIVA -->
+    <div class="bg-indigo-950 text-indigo-200 text-xs py-2 px-4 flex flex-wrap justify-between items-center border-b border-indigo-900/80 gap-2">
+        <div class="flex items-center space-x-4">
+            <span id="current-date-display" class="font-medium text-indigo-300"></span>
+            <span id="social-links-top" class="flex items-center gap-2.5 text-sm"></span>
+            <span class="hidden sm:inline">|</span>
+            <span class="hidden sm:inline">🚚 Envíos a todo el país</span>
+        </div>
+        <div class="flex items-center space-x-4 ml-auto">
+            <div class="flex items-center space-x-2 bg-indigo-900/60 px-2.5 py-1 rounded-full border border-indigo-700/50">
+                <span>USDT: <strong id="usdt-rate" class="text-green-400">…</strong></span>
+                <span>•</span>
+                <span>BTC: <strong id="btc-rate" class="text-amber-400">…</strong></span>
+                <button onclick="fetchPrices()" title="Actualizar cotización" class="hover:text-white transition"><i class="fa-solid fa-arrows-rotate text-xs"></i></button>
+            </div>
+            <div class="flex items-center space-x-1 text-xs">
+                <span>Moneda:</span>
+                <select id="currency-select" onchange="setCurrency(this.value)" class="bg-indigo-900 text-white rounded px-1 py-0.5 border border-indigo-700 text-xs focus:outline-none">
+                    <option value="ARS">ARS ($)</option>
+                    <option value="USDT">USD ($)</option>
+                </select>
+            </div>
+            <!-- BOTÓN CAMBIO TEMA CLARO / OSCURO -->
+            <button onclick="toggleTheme()" id="theme-toggle-btn" class="bg-indigo-900/80 hover:bg-indigo-800 text-amber-400 px-2.5 py-1 rounded-full border border-indigo-700/60 text-xs font-semibold flex items-center gap-1.5 transition" title="Cambiar Tema (Modo Claro / Modo Oscuro)">
+                <i class="fa-solid fa-sun" id="theme-icon"></i>
+                <span id="theme-text" class="hidden md:inline">Modo Claro</span>
+            </button>
+            <!-- ICONO MODO JEFE RÁPIDO -->
+            <button onclick="openBossModal()" class="text-indigo-300 hover:text-amber-300 transition p-1 flex items-center gap-1 font-semibold" title="Acceso Panel de Administración">
+                <i class="fa-solid fa-user-gear text-sm"></i>
+                <span class="text-[11px] hidden md:inline">Modo Jefe</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ENCABEZADO / NAVBAR -->
+    <header id="app-header" class="bg-gray-900 border-b border-gray-800 shadow-md sticky top-0 z-40 transition-colors duration-300">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+            <!-- LOGO & BOTÓN MENÚ -->
+            <div class="flex items-center space-x-3">
+                <button onclick="toggleSidebarMenu()" id="menu-btn" class="p-2 rounded-lg hover:bg-gray-800 text-gray-200 text-xl focus:outline-none" title="Ver Categorías">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <a href="#/" title="Ir al inicio" class="flex items-center space-x-2 text-left group">
+                    <div class="w-10 h-10 bg-indigo-600 text-white rounded-xl flex items-center justify-center font-black text-xl shadow-md group-hover:bg-indigo-700 transition">⚡</div>
+                    <div>
+                        <h1 id="brand-title" class="font-extrabold text-xl leading-tight text-white tracking-tight">Electrónica del Nordeste</h1>
+                        <p id="brand-subtitle" class="text-[10px] text-gray-400 font-medium tracking-wide uppercase">Catálogo & Ventas Mayoristas</p>
+                    </div>
+                </a>
+            </div>
+
+            <!-- BARRA DE BÚSQUEDA CENTRAL -->
+            <div class="flex-1 max-w-xl hidden md:flex items-center gap-2">
+                <div class="relative flex-1 search-wrap">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-gray-400 text-sm"></i>
+                    <input type="search" id="main-search-input" autocomplete="off" oninput="syncSearchInputs('main')" onfocus="renderSearchPreview('main')" onkeydown="searchKeydown(event, 'main')" aria-controls="search-preview-main" placeholder="Buscar Smart TV, Celulares, Notebooks..." class="w-full pl-10 pr-4 py-2 border border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-gray-800 text-white placeholder-gray-400">
+                    <div id="search-preview-main" class="search-preview hidden absolute left-0 right-0 top-full mt-2 z-50 rounded-2xl shadow-2xl border overflow-hidden"></div>
+                </div>
+                <select id="gb-filter-select" onchange="syncSearchInputs('main')" class="border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">Capacidad (Todas)</option>
+                    <option value="64GB">64 GB</option>
+                    <option value="128GB">128 GB</option>
+                    <option value="256GB">256 GB</option>
+                    <option value="512GB">512 GB</option>
+                </select>
+            </div>
+
+            <!-- ACCESOS DERECHA (MAYORISTA & CARRITO) -->
+            <div class="flex items-center space-x-3">
+                <button id="wholesale-btn-badge" onclick="openWholesaleModal()" class="flex items-center space-x-1.5 bg-emerald-900/60 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/60 px-3 py-1.5 rounded-xl font-bold text-xs transition shadow-sm">
+                    <i class="fa-solid fa-store text-emerald-400"></i>
+                    <span id="wholesale-btn-text" class="hidden sm:inline">Modo Mayorista</span>
+                </button>
+
+                <button onclick="toggleCartDrawer(true)" class="relative p-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow transition flex items-center justify-center">
+                    <i class="fa-solid fa-cart-shopping text-base"></i>
+                    <span id="cart-count-badge" class="absolute -top-1.5 -right-1.5 bg-amber-500 text-gray-950 font-black text-[10px] w-5 h-5 rounded-full flex items-center justify-center shadow">0</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- BARRA MÓVIL DE BÚSQUEDA -->
+        <div id="mobile-search-bar" class="relative search-wrap p-3 bg-gray-800/80 border-t border-gray-700 md:hidden flex gap-2">
+            <input type="search" id="mobile-search-input" autocomplete="off" oninput="syncSearchInputs('mobile')" onfocus="renderSearchPreview('mobile')" onkeydown="searchKeydown(event, 'mobile')" aria-controls="search-preview-mobile" placeholder="Buscar productos..." class="w-full px-3 py-2 border border-gray-700 rounded-lg text-sm bg-gray-900 text-white placeholder-gray-400">
+            <div id="search-preview-mobile" class="search-preview hidden absolute left-3 right-3 top-full mt-1 z-50 rounded-2xl shadow-2xl border overflow-hidden"></div>
+            <select id="mobile-gb-filter" onchange="syncSearchInputs('mobile')" class="border border-gray-700 bg-gray-900 text-white rounded-lg px-2 text-xs">
+                <option value="">GB</option>
+                <option value="64GB">64GB</option>
+                <option value="128GB">128G</option>
+                <option value="256GB">256G</option>
+                <option value="512GB">512G</option>
+            </select>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 max-w-7xl mx-auto w-full px-4 py-6 space-y-8">
+
+        <!-- RUTA DE NAVEGACIÓN (cada paso es un enlace) -->
+        <nav id="breadcrumb" aria-label="Ruta de navegación" class="hidden text-xs font-semibold -mb-4"></nav>
+
+        <!-- SECCIÓN TIENDA / HOME -->
+        <div id="section-home" class="space-y-8">
+            
+            <!-- HERO BANNER -->
+            <div class="relative bg-gradient-to-r from-indigo-900 via-indigo-950 to-gray-900 text-white rounded-3xl p-6 sm:p-10 shadow-xl overflow-hidden border border-indigo-800/50">
+                <div class="relative z-10 max-w-2xl space-y-4">
+                    <span class="bg-indigo-600/60 text-indigo-200 border border-indigo-400/30 text-xs font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Temporada 2026</span>
+                    <h2 class="text-3xl sm:text-4xl font-black tracking-tight">Tecnología de Punta al Mejor Precio Mayorista y Minorista</h2>
+                    <p class="text-indigo-200 text-sm sm:text-base leading-relaxed">Envíos a todo el país.</p>
+                </div>
+            </div>
+
+            <!-- PRODUCTOS MÁS VISTOS -->
+            <div id="most-viewed-box" class="bg-gray-900 p-6 rounded-3xl shadow-sm border border-gray-800 space-y-4 transition-colors duration-300">
+                <div class="flex items-center justify-between">
+                    <h3 id="most-viewed-heading" class="text-xl font-extrabold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-fire text-amber-500"></i> Productos Más Vistos & Destacados
+                    </h3>
+                </div>
+                <div id="most-viewed-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    <!-- RENDERIZADO MÁS VISTOS -->
+                </div>
+            </div>
+
+            <!-- CATÁLOGO GENERAL & FILTROS -->
+            <div class="space-y-6">
+                <div id="filters-container" class="flex flex-wrap items-center justify-between gap-3 bg-gray-900 p-4 rounded-2xl shadow-sm border border-gray-800 transition-colors duration-300">
+                    <div id="category-filter-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+                        <!-- PÍLDORAS DE CATEGORÍA -->
+                    </div>
+                    <!-- ORDENAMIENTO -->
+                    <div class="flex items-center space-x-2">
+                        <span class="text-xs font-semibold text-gray-400">Ordenar:</span>
+                        <select id="sort-select" onchange="renderProducts()" class="bg-gray-800 border border-gray-700 text-white rounded-xl px-3 py-1.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="featured">Destacados</option>
+                            <option value="price-asc">Menor a Mayor Precio</option>
+                            <option value="price-desc">Mayor a Menor Precio</option>
+                            <option value="alpha">Alfabético (A-Z)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="catalog-anchor" class="flex items-center justify-between scroll-mt-28">
+                    <h3 id="catalog-title" class="text-2xl font-black text-white tracking-tight">Catálogo Completo</h3>
+                    <span id="product-count-label" class="text-xs font-bold text-gray-400 bg-gray-800 px-3 py-1 rounded-full">0 productos</span>
+                </div>
+
+                <!-- GRILLA DE PRODUCTOS -->
+                <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    <!-- RENDERIZADO DE PRODUCTOS -->
+                </div>
+            </div>
+
+        </div>
+
+        <!-- SECCIÓN MODO JEFE (PANEL ADMINISTRADOR) -->
+        <div id="section-boss" class="hidden space-y-6">
+            <div class="bg-indigo-950 p-6 rounded-3xl border border-indigo-900 flex flex-wrap justify-between items-center gap-4 shadow-lg">
+                <div>
+                    <h2 class="text-2xl font-black text-amber-400 flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved"></i> Panel de Control - Modo Jefe
+                    </h2>
+                    <p class="text-xs text-indigo-300 mt-1">Gestiona el inventario, precios mayoristas y categorías de la tienda.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <a href="#/" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow">
+                        <i class="fa-solid fa-house"></i> Ir a la Tienda
+                    </a>
+                    <button onclick="exitBossMode()" class="px-5 py-2.5 bg-gray-800 hover:bg-gray-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow">
+                        <i class="fa-solid fa-right-from-bracket"></i> Cerrar Modo Jefe
+                    </button>
+                </div>
+            </div>
+
+            <!-- GESTOR DE CATEGORÍAS & SUBCATEGORÍAS -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Agregar Categoría -->
+                <div class="bg-gray-900 p-6 rounded-3xl shadow-sm border border-gray-800 space-y-4">
+                    <h4 class="text-base font-extrabold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-folder-plus text-indigo-400"></i> Agregar Nueva Categoría Principal
+                    </h4>
+                    <form onsubmit="handleAddNewCategory(event)" class="space-y-3">
+                        <input type="text" id="new-cat-name" placeholder="Ej: Smartwatches" required class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500">
+                        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow">Crear Categoría</button>
+                    </form>
+                </div>
+
+                <!-- Agregar Subcategoría -->
+                <div class="bg-gray-900 p-6 rounded-3xl shadow-sm border border-gray-800 space-y-4">
+                    <h4 class="text-base font-extrabold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-indigo-400"></i> Agregar Subcategoría
+                    </h4>
+                    <form onsubmit="handleAddNewSubcategory(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-400 mb-1">Categoría Padre</label>
+                            <select id="target-cat-select" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
+                                <!-- Opciones cargadas dinámicamente -->
+                            </select>
+                        </div>
+                        <div>
+                            <input type="text" id="new-subcat-name" placeholder="Ej: Smartwatch Deportivo" required class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow">Agregar Subcategoría</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- COTIZACIÓN DEL DÓLAR -->
+            <div class="bg-gray-900 p-6 rounded-3xl shadow-sm border border-gray-800 space-y-4">
+                <h4 class="text-base font-extrabold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-dollar-sign text-green-400"></i> Cotización del Dólar (USDT)
+                </h4>
+                <p class="text-xs text-gray-400">En modo automático se usa el precio de compra de USDT en Binance (el mismo "Comprá a" de Dolarito) más el recargo. Se actualiza solo cada 5 minutos.</p>
+                <p id="rate-boss-info" class="text-xs text-gray-300">Cargando cotización…</p>
+                <form onsubmit="handleSaveRate(event)" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <div>
+                        <label for="sRateMode" class="block text-xs font-bold text-gray-300 mb-1">Modo</label>
+                        <select id="sRateMode" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
+                            <option value="auto">Automático (Binance + recargo)</option>
+                            <option value="manual">Manual (valor fijo)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="sRateMarkup" class="block text-xs font-bold text-gray-300 mb-1">Recargo en pesos (sobre Binance)</label>
+                        <input type="number" step="0.01" id="sRateMarkup" value="5" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label for="sRateManual" class="block text-xs font-bold text-gray-300 mb-1">Valor manual / respaldo ($)</label>
+                        <input type="number" step="0.01" min="1" id="sRateManual" placeholder="Ej: 1670" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
+                    </div>
+                    <div class="flex items-end">
+                        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow">Guardar Cotización</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- REDES SOCIALES Y CONTACTO -->
+            <div class="bg-gray-900 p-6 rounded-3xl shadow-sm border border-gray-800 space-y-4">
+                <h4 class="text-base font-extrabold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-share-nodes text-indigo-400"></i> Redes Sociales y Contacto
+                </h4>
+                <p class="text-xs text-gray-400">Los íconos aparecen en la parte superior, en el pie de página y en el botón flotante de WhatsApp. Dejá vacío un campo para ocultar su ícono.</p>
+                <form onsubmit="handleSaveSettings(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div>
+                        <label for="sWhatsapp" class="block text-xs font-bold text-gray-300 mb-1"><i class="fa-brands fa-whatsapp text-emerald-400"></i> WhatsApp (solo números, con código de país)</label>
+                        <input type="text" id="sWhatsapp" inputmode="numeric" placeholder="5493716411531" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label for="sInstagram" class="block text-xs font-bold text-gray-300 mb-1"><i class="fa-brands fa-instagram text-pink-400"></i> Instagram (enlace)</label>
+                        <input type="url" id="sInstagram" placeholder="https://instagram.com/tu_cuenta" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label for="sFacebook" class="block text-xs font-bold text-gray-300 mb-1"><i class="fa-brands fa-facebook text-blue-400"></i> Facebook (enlace)</label>
+                        <input type="url" id="sFacebook" placeholder="https://facebook.com/tu_pagina" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label for="sTiktok" class="block text-xs font-bold text-gray-300 mb-1"><i class="fa-brands fa-tiktok"></i> TikTok (enlace)</label>
+                        <input type="url" id="sTiktok" placeholder="https://tiktok.com/@tu_cuenta" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label for="sEmail" class="block text-xs font-bold text-gray-300 mb-1"><i class="fa-solid fa-envelope text-amber-300"></i> Correo electrónico</label>
+                        <input type="email" id="sEmail" placeholder="ventas@ejemplo.com" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
+                    </div>
+                    <div class="flex items-end">
+                        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow">Guardar Redes</button>
+                    </div>
+                </form>
+            </div>
+
+            <p id="catalog-save-status" role="status" aria-live="polite" class="text-sm text-amber-400">Cargando catálogo guardado…</p>
+
+            <!-- LISTADO DE PRODUCTOS (EDITAR / STOCK / OCULTAR) -->
+            <div class="bg-gray-900 p-6 rounded-3xl shadow-sm border border-gray-800 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h4 class="text-base font-extrabold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-boxes-stacked text-indigo-400"></i> Productos
+                    </h4>
+                    <input type="search" id="boss-product-search" oninput="renderBossProductList()" placeholder="Buscar producto…" class="w-full sm:w-64 border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
+                </div>
+                <p class="text-xs text-gray-400">Cambiá el stock o ocultá un producto al instante. Los productos ocultos no los ve nadie más que vos.</p>
+                <div id="boss-product-list" class="divide-y divide-gray-800 max-h-[32rem] overflow-y-auto"></div>
+            </div>
+
+            <!-- FORMULARIO DE PRODUCTO -->
+            <div id="boss-form-container" class="bg-gray-900 p-6 rounded-3xl shadow-sm border border-gray-800 space-y-4 transition-colors duration-300">
+                <h3 id="boss-form-title" class="text-lg font-extrabold text-white">Agregar Nuevo Producto</h3>
+                <form id="bossProductForm" onsubmit="handleSaveProduct(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <input type="hidden" id="pId">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-300 mb-1">Título del Producto</label>
+                        <input type="text" id="pTitle" required class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm" placeholder="Ej: Smart TV 55 4K">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-300 mb-1">Categoría</label>
+                        <select id="pCat" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
+                            <!-- Opciones -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-300 mb-1">Subcategoría (Opcional)</label>
+                        <input type="text" id="pSubcat" placeholder="Ej: Smart TV 55" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-300 mb-1">Marca</label>
+                        <input type="text" id="pBrand" required class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm" placeholder="Ej: Samsung">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-300 mb-1">Precio Minorista (U$S USD)</label>
+                        <input type="number" step="0.01" id="pPrice" required class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm" placeholder="Ej: 300">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-300 mb-1">Precio de Oferta (U$S USD)</label>
+                        <input type="number" step="0.01" id="pOfferPrice" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm" placeholder="Rebajada en USD opcional">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-300 mb-1">Precio Mayorista Base (U$S USD)</label>
+                        <input type="number" step="0.01" id="pWholesale" required class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm" placeholder="Base mayorista en USD">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-emerald-400 mb-1">Escalones Mayoristas (% Descuento)</label>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <div>
+                                <span class="text-[10px] text-gray-400">5+ u.</span>
+                                <input type="number" id="pWholesaleTier1" placeholder="Ej: 3" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs" title="Descuento extra a partir de 5 unidades">
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-gray-400">10+ u.</span>
+                                <input type="number" id="pWholesaleTier2" placeholder="Ej: 6" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs" title="Descuento extra a partir de 10 unidades">
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-gray-400">20+ u.</span>
+                                <input type="number" id="pWholesaleTier3" placeholder="Ej: 10" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs" title="Descuento extra a partir de 20 unidades">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label for="pImage" class="block text-xs font-bold text-gray-300 mb-1">Foto principal</label>
+                        <div class="flex gap-3 items-start">
+                            <img id="pImagePreview" alt="" class="hidden w-16 h-16 object-contain rounded-xl bg-gray-950/60 border border-gray-700 flex-shrink-0">
+                            <div class="flex-1 min-w-0 space-y-2">
+                                <label class="inline-flex items-center gap-2 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer">
+                                    <i class="fa-solid fa-upload"></i> Subir foto desde el dispositivo
+                                    <input type="file" accept="image/*" class="hidden" onchange="uploadIntoInput(this, 'pImage')">
+                                </label>
+                                <input type="text" id="pImage" oninput="updateImagePreview()" placeholder="…o pegá un enlace https://" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="pStock" class="block text-xs font-bold text-gray-300 mb-1">Stock</label>
+                        <select id="pStock" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
+                            <option value="in">En stock</option>
+                            <option value="low">Últimas unidades</option>
+                            <option value="out">Sin stock</option>
+                        </select>
+                        <label class="flex items-center gap-2 mt-3">
+                            <input type="checkbox" id="pHidden" class="w-4 h-4 text-indigo-600 rounded">
+                            <span class="text-xs font-bold text-gray-300">Ocultar de la tienda</span>
+                        </label>
+                    </div>
+                    <div class="md:col-span-3 bg-gray-950/40 border border-gray-700 rounded-2xl p-4 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold text-indigo-300"><i class="fa-solid fa-images"></i> Fotos adicionales (galería)</span>
+                            <label class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[11px] font-bold cursor-pointer">
+                                + Subir fotos
+                                <input type="file" accept="image/*" multiple class="hidden" onchange="uploadGalleryImages(this)">
+                            </label>
+                        </div>
+                        <p class="text-[10px] text-gray-400">Se muestran como miniaturas en la ventana del producto. Hasta 12 fotos.</p>
+                        <div id="pGallery" class="flex flex-wrap gap-2"></div>
+                    </div>
+                    <div class="flex items-center space-x-2 pt-6">
+                        <input type="checkbox" id="pIsTopViewed" class="w-4 h-4 text-indigo-600 rounded">
+                        <label for="pIsTopViewed" class="text-xs font-bold text-gray-300">¿Mostrar en Más Vistos?</label>
+                    </div>
+                    <div class="md:col-span-3">
+                        <label for="pDesc" class="block text-xs font-bold text-gray-300 mb-1">Descripción (Opcional, se ve en la ventana del producto)</label>
+                        <textarea id="pDesc" rows="2" maxlength="3000" placeholder="Ej: Pantalla 4K, 3 HDMI, garantía oficial 12 meses." class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm"></textarea>
+                    </div>
+                    <div class="md:col-span-3 grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="bg-gray-950/40 border border-gray-700 rounded-2xl p-4 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-extrabold text-indigo-300"><i class="fa-solid fa-memory"></i> Capacidades en GB</span>
+                                <button type="button" onclick="addCapacityRow()" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[11px] font-bold">+ Agregar capacidad</button>
+                            </div>
+                            <p class="text-[10px] text-gray-400">Recargo en U$S que se suma a todos los precios (minorista, oferta y mayorista). Usá 0 para la capacidad base.</p>
+                            <div id="pCapacities" class="space-y-2"></div>
+                        </div>
+                        <div class="bg-gray-950/40 border border-gray-700 rounded-2xl p-4 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-extrabold text-indigo-300"><i class="fa-solid fa-palette"></i> Colores disponibles</span>
+                                <button type="button" onclick="addColorRow()" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[11px] font-bold">+ Agregar color</button>
+                            </div>
+                            <p class="text-[10px] text-gray-400">Elegí el tono, el nombre y la foto de ese color (subila o pegá un enlace). Al tocar el color en la tienda se muestra su foto.</p>
+                            <div id="pColors" class="space-y-2"></div>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2 pt-6">
+                        <input type="checkbox" id="pIsOffer" class="w-4 h-4 text-indigo-600 rounded">
+                        <label for="pIsOffer" class="text-xs font-bold text-gray-300">¿Es Oferta Especial?</label>
+                    </div>
+                    <div class="md:col-span-3 flex justify-end space-x-3 pt-2">
+                        <button type="button" onclick="resetBossForm()" class="px-4 py-2 border border-gray-700 rounded-xl text-xs font-bold text-gray-300 hover:bg-gray-800">Limpiar</button>
+                        <button type="submit" class="px-6 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition">Guardar Producto</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <!-- FOOTER CON ACCESO AL MODO JEFE -->
+    <footer class="bg-gray-900 border-t border-gray-800 text-indigo-300 py-8 px-4 mt-12 transition-colors duration-300">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left">
+            <div>
+                <h4 class="font-extrabold text-white text-lg">ELECTRÓNICA DEL NORDESTE</h4>
+                <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs text-gray-400 mt-1">
+                    <span>Todo lo que buscas al mejor precio. Envíos a toda la Argentina.</span>
+                    <button onclick="openBossModal()" class="inline-flex items-center space-x-1 bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 border border-amber-400/40 px-2.5 py-0.5 rounded-full text-[11px] font-bold transition">
+                        <i class="fa-solid fa-key text-[10px]"></i>
+                        <span>Modo Jefe</span>
+                    </button>
+                </div>
+            </div>
+            <div class="flex flex-col items-center md:items-end gap-3">
+                <nav aria-label="Enlaces del sitio" class="flex flex-wrap justify-center gap-3 text-xs font-semibold">
+                    <a href="#/" class="hover:text-white">Inicio</a>
+                    <a href="#/catalogo" class="hover:text-white">Catálogo</a>
+                    <a href="#/jefe" class="hover:text-white">Modo Jefe</a>
+                </nav>
+                <div id="social-links-footer" class="flex items-center gap-3"></div>
+                <p class="text-xs text-gray-500">© 2026 Electrónica del Nordeste. Todos los derechos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL VISTA COMPACTA DEL CARRITO -->
+    <div id="cart-drawer-overlay" onclick="toggleCartDrawer()" class="fixed inset-0 bg-black/70 z-50 hidden backdrop-blur-sm"></div>
+    <div id="cart-drawer" class="fixed top-0 right-0 bottom-0 w-full sm:w-[450px] bg-gray-900 text-white z-50 transform translate-x-full transition-transform duration-300 flex flex-col h-full overflow-hidden shadow-2xl border-l border-gray-800">
+        <div class="p-4 bg-indigo-950 text-white flex justify-between items-center flex-shrink-0 border-b border-indigo-900">
+            <h3 class="font-black text-lg flex items-center gap-2"><i class="fa-solid fa-cart-shopping text-indigo-400"></i> Mi Carrito de Compras</h3>
+            <button onclick="toggleCartDrawer()" class="text-gray-300 hover:text-white text-2xl font-bold">&times;</button>
+        </div>
+        
+        <div class="flex-1 flex flex-col justify-between p-4 overflow-hidden space-y-3">
+            <div class="overflow-y-auto max-h-[45vh] space-y-2 pr-1" id="cart-items-container"></div>
+
+            <div id="volume-discount-banner" class="bg-amber-950/60 border border-amber-600/50 p-2.5 rounded-xl text-[11px] text-amber-200 flex items-center justify-between">
+                <span>🔥 <strong>Descuento por Cantidad:</strong> 5 u. (5%), 10 u. (10%), 20 u. (20%)</span>
+                <span id="volume-discount-badge" class="font-black bg-amber-500 text-gray-950 px-2 py-0.5 rounded-full text-[10px]">0% OFF</span>
+            </div>
+
+            <div id="cart-summary-box" class="bg-gray-800 p-3 rounded-2xl border border-gray-700 space-y-2 flex-shrink-0 text-xs">
+                <div class="flex justify-between items-center text-gray-300 font-semibold">
+                    <span>Subtotal:</span>
+                    <span id="cart-subtotal" class="font-bold text-white">$0</span>
+                </div>
+                <div id="cart-discount-row" class="hidden flex justify-between items-center text-emerald-400 font-bold">
+                    <span id="cart-discount-label">Descuento por Volumen:</span>
+                    <span id="cart-discount-amount">-$0</span>
+                </div>
+                <div class="border-t border-gray-700 pt-2 space-y-2">
+                    <span class="font-bold text-indigo-300 block">📦 Selección de Envío & Destino:</span>
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="shipping-province" onchange="updateShippingEstimate()" class="bg-gray-900 border border-gray-700 text-white rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            <option value="">Seleccionar Provincia</option>
+                            <option value="Chaco">Chaco</option>
+                            <option value="Corrientes">Corrientes</option>
+                            <option value="Formosa">Formosa</option>
+                            <option value="Misiones">Misiones</option>
+                            <option value="Buenos Aires">Buenos Aires / CABA</option>
+                            <option value="Santa Fe">Santa Fe</option>
+                            <option value="Cordoba">Córdoba</option>
+                            <option value="Otra">Otra Provincia</option>
+                        </select>
+                        <input type="text" id="shipping-locality" placeholder="Localidad / Ciudad (Ej: Clorinda)" class="bg-gray-900 border border-gray-700 text-white rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    </div>
+                    <p class="text-xs text-gray-300 leading-relaxed">Envío a cargo del cliente, salvo promociones. Consultá con el vendedor.</p>
+                    <div id="shipping-discount-notice" class="text-[10px] text-emerald-400 font-medium hidden">
+                        ✨ ¡Consultanos por descuentos especiales para envíos a Formosa o Clorinda!
+                    </div>
+                    <div class="text-[10px] text-gray-400 italic">
+                        🚚 Envíos seguros con: <strong>Andreani, OCA, Vía Cargo, Correo Argentino e Integral Pack</strong>.
+                    </div>
+                </div>
+                <div class="border-t border-gray-700 pt-2 flex justify-between items-center font-black text-sm text-white">
+                    <span>Total Estimado:</span>
+                    <span id="cart-total" class="text-base text-indigo-400">$0</span>
+                </div>
+            </div>
+
+            <button onclick="checkoutWhatsApp()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm rounded-xl shadow-lg transition flex items-center justify-center space-x-2 flex-shrink-0">
+                <i class="fa-brands fa-whatsapp text-lg"></i>
+                <span>Finalizar Pedido por WhatsApp</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL MODO MAYORISTA -->
+    <div id="wholesale-modal" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div id="wholesale-modal-content" class="bg-gray-900 text-white border border-gray-800 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl relative">
+            <h3 class="text-xl font-black text-emerald-400 flex items-center gap-2">
+                <i class="fa-solid fa-store text-emerald-500"></i> Cliente Mayorista
+            </h3>
+            <p id="wholesale-modal-desc" class="text-xs text-gray-400">Paso 1: Regístrate con tu nickname único, o inicia sesión si ya posees una cuenta.</p>
+            
+            <div class="flex border-b border-gray-700 text-xs font-bold mb-2">
+                <button type="button" onclick="switchWholesaleTab('login')" id="tab-login-btn" class="flex-1 py-2 text-center text-gray-400">Iniciar Sesión</button>
+                <button type="button" onclick="switchWholesaleTab('register')" id="tab-register-btn" class="flex-1 py-2 text-center text-emerald-400 border-b-2 border-emerald-500">Registrarse</button>
+            </div>
+
+            <!-- FORMULARIO LOGIN -->
+            <div id="wholesale-session-controls" class="hidden">
+                <button type="button" onclick="exitWholesaleMode()" class="w-full py-2 border border-emerald-600 rounded-xl text-xs font-bold">Cerrar sesión mayorista</button>
+            </div>
+            <form id="wholesale-login-form" onsubmit="handleWholesaleLogin(event)" class="space-y-3 hidden">
+                <div>
+                    <label class="block text-[11px] font-semibold text-gray-300 mb-1">Tu Nickname Único</label>
+                    <input type="text" id="wholesale-login-user" placeholder="Ej: MiLocalMayorista" required class="w-full px-3 py-2 border border-gray-700 bg-gray-800 text-white rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-gray-300 mb-1">Contraseña Mayorista</label>
+                    <input type="password" id="wholesale-pass-input" placeholder="••••••••••••" required class="w-full px-3 py-2 border border-gray-700 bg-gray-800 text-white rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div class="flex space-x-2 pt-2">
+                    <button type="button" onclick="closeWholesaleModal()" class="w-1/2 py-2 border border-gray-700 rounded-xl text-xs font-bold text-gray-300 hover:bg-gray-800">Cancelar</button>
+                    <button type="submit" class="w-1/2 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700">Entrar</button>
+                </div>
+            </form>
+
+            <!-- FORMULARIO REGISTRO -->
+            <form id="wholesale-register-form" onsubmit="handleWholesaleRegister(event)" class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-semibold text-gray-300 mb-1">Paso 1: Ingresa tu Nickname Único</label>
+                    <input type="text" id="wholesale-reg-user" placeholder="Ej: DistribuidoraNorte" required class="w-full px-3 py-2 border border-gray-700 bg-gray-800 text-white rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-gray-300 mb-1">Contraseña Mayorista</label>
+                    <input type="password" id="wholesale-reg-pass" placeholder="••••••••••••" required class="w-full px-3 py-2 border border-gray-700 bg-gray-800 text-white rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div class="text-[10px] text-gray-400 bg-gray-800/80 p-2 rounded-lg border border-gray-700">
+                    ℹ️ Tu nickname quedará reservado de forma única. Para futuros ingresos podrás utilizar la opción de <strong>Iniciar Sesión</strong>.
+                </div>
+                <div class="flex space-x-2 pt-2">
+                    <button type="button" onclick="closeWholesaleModal()" class="w-1/2 py-2 border border-gray-700 rounded-xl text-xs font-bold text-gray-300 hover:bg-gray-800">Cancelar</button>
+                    <button type="submit" class="w-1/2 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700">Registrarme</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL MODO JEFE -->
+    <div id="boss-modal" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div id="boss-modal-content" class="bg-gray-900 text-white border border-gray-800 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl relative">
+            <h3 class="text-xl font-black text-amber-400 flex items-center gap-2">
+                <i class="fa-solid fa-shield-halved text-amber-500"></i> Acceso Administrador
+            </h3>
+            <p class="text-xs text-gray-400">Ingresa tu contraseña de administrador para entrar al Modo Jefe.</p>
+            <form onsubmit="handleBossLogin(event)" class="space-y-3">
+                <input type="password" id="boss-pass-input" placeholder="Contraseña del Administrador" required class="w-full px-4 py-2.5 border border-gray-700 bg-gray-800 text-white rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <div class="flex space-x-2">
+                    <button type="button" onclick="closeBossModal()" class="w-1/2 py-2 border border-gray-700 rounded-xl text-xs font-bold text-gray-300 hover:bg-gray-800">Cancelar</button>
+                    <button type="submit" class="w-1/2 py-2 bg-amber-600 text-white rounded-xl text-xs font-bold hover:bg-amber-700">Entrar al Panel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- VENTANA EMERGENTE DEL PRODUCTO -->
+    <div id="product-modal" onclick="if (event.target === this) closeProductModal()" class="fixed inset-0 bg-black/75 z-[60] hidden items-center justify-center p-3 sm:p-6 backdrop-blur-sm">
+        <div id="product-modal-content" role="dialog" aria-modal="true" aria-labelledby="product-modal-title" class="modal-in w-full max-w-4xl max-h-[94vh] overflow-y-auto rounded-3xl shadow-2xl border relative"></div>
+    </div>
+
+    <!-- BOTÓN FLOTANTE DE WHATSAPP -->
+    <a id="whatsapp-float" href="https://wa.me/5493716411531" target="_blank" rel="noopener" title="Escribinos por WhatsApp" aria-label="Escribinos por WhatsApp" class="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white shadow-xl flex items-center justify-center text-3xl transition hover:scale-105">
+        <i class="fa-brands fa-whatsapp"></i>
+    </a>
+
+    <!-- LÓGICA COMPLETA EN JAVASCRIPT -->
+    <script>
+        var currentTheme = 'dark'; // Predeterminado en Modo Oscuro
+        var currentCurrency = 'ARS';
+        var usdtRateARS = 1670; // Valor provisorio: se reemplaza por Binance USDT + recargo al cargar /api/rates
+        var btcRateUSD = 0;
+        var rateInfo = null;
+        var isWholesaleActive = false;
+        var isBossModeActive = false;
+        var selectedCategoryFilter = 'ALL';
+        var cart = [];
+
+        var categories = [
+            { name: 'Smart TV', subcategories: ['Smart TV 32"', 'Smart TV 43"', 'Smart TV 50"', 'Smart TV 55" o más'] },
+            { name: 'Smartphones', subcategories: ['iPhone', 'Samsung', 'Android'] },
+            { name: 'Audio & Sonido', subcategories: ['Parlantes Bluetooth', 'Auriculares Inalámbricos', 'Barras de Sonido'] },
+            { name: 'Informática & Gamer', subcategories: ['Notebooks', 'Monitores', 'Accesorios'] }
+        ];
+
+        // Los precios base de los productos están guardados en USD (dólares)
+        var products = [
+            { id: 1, title: 'Smart TV Samsung 43" UHD 4K Crystal', category: 'Smart TV', subcategory: 'Smart TV 43"', brand: 'Samsung', gb: '', price: 253.01, wholesalePrice: 210.84, wholesaleTiers: { t1: 3, t2: 6, t3: 10 }, isOffer: true, offerPrice: 239.76, isTopViewed: true, image: 'https://placehold.co/400x400/1e1b4b/ffffff?text=Samsung+43+4K' },
+            { id: 2, title: 'Smart TV LG 55" OLED 4K AI ThinQ', category: 'Smart TV', subcategory: 'Smart TV 55" o más', brand: 'LG', gb: '', price: 536.14, wholesalePrice: 457.83, wholesaleTiers: { t1: 3, t2: 7, t3: 12 }, isOffer: false, offerPrice: 0, isTopViewed: true, image: 'https://placehold.co/400x400/1e1b4b/ffffff?text=LG+55+OLED' },
+            { id: 3, title: 'iPhone 15 Pro Max 256GB Titanium', category: 'Smartphones', subcategory: 'iPhone', brand: 'Apple', gb: '256GB', price: 993.98, wholesalePrice: 843.37, wholesaleTiers: { t1: 2, t2: 5, t3: 10 }, isOffer: true, offerPrice: 951.81, isTopViewed: true, image: 'https://placehold.co/400x400/1e1b4b/ffffff?text=iPhone+15+Pro+256GB' },
+            { id: 4, title: 'Samsung Galaxy S24 Ultra 512GB', category: 'Smartphones', subcategory: 'Samsung', brand: 'Samsung', gb: '512GB', price: 933.73, wholesalePrice: 795.18, wholesaleTiers: { t1: 3, t2: 6, t3: 10 }, isOffer: false, offerPrice: 0, isTopViewed: true, image: 'https://placehold.co/400x400/1e1b4b/ffffff?text=Galaxy+S24+512GB' },
+            { id: 5, title: 'Motorola Edge 50 Fusion 128GB', category: 'Smartphones', subcategory: 'Android', brand: 'Motorola', gb: '128GB', price: 349.40, wholesalePrice: 295.18, wholesaleTiers: { t1: 3, t2: 6, t3: 10 }, isOffer: true, offerPrice: 324.70, isTopViewed: false, image: 'https://placehold.co/400x400/1e1b4b/ffffff?text=Moto+Edge+128GB' },
+            { id: 6, title: 'Smart TV TCL 32" HD Android TV', category: 'Smart TV', subcategory: 'Smart TV 32"', brand: 'TCL', gb: '', price: 138.55, wholesalePrice: 117.47, wholesaleTiers: { t1: 2, t2: 5, t3: 8 }, isOffer: false, offerPrice: 0, isTopViewed: false, image: 'https://placehold.co/400x400/1e1b4b/ffffff?text=TCL+32+Android' }
+        ];
+
+        var DEFAULT_WHATSAPP = '5493716411531';
+        var settings = {};
+        var catalogRevision = null;
+        var catalogReady = false;
+        var catalogSaving = false;
+        var bossPassword = '';
+
+        function catalogStatus(message) {
+            document.getElementById('catalog-save-status').textContent = message;
+        }
+
+        async function catalogRequest(method, body) {
+            var response = await fetch('/api/catalog', {
+                method: method,
+                headers: { 'Content-Type': 'application/json', 'X-Catalog-Password': bossPassword },
+                body: body ? JSON.stringify(body) : undefined,
+                credentials: 'same-origin',
+                cache: 'no-store'
+            });
+            var result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'No se pudo guardar el catálogo.');
+            return result;
+        }
+
+        function refreshCatalog() {
+            renderSocialLinks();
+            renderBreadcrumb();
+            if (productModalId !== null) renderProductModal();
+            renderProducts();
+            renderMostViewed();
+            renderSidebarCategories();
+            renderCategoryFilters();
+            renderBossCategorySelect();
+            renderBossCategoryManagementSelects();
+            renderBossProductList();
+            updateCartUI();
+        }
+
+        async function loadCatalog() {
+            catalogStatus('Cargando catálogo guardado…');
+            try {
+                var state = await catalogRequest('GET');
+                products = state.products;
+                categories = state.categories;
+                settings = state.settings || {};
+                catalogRevision = state.revision;
+                catalogReady = true;
+                refreshCatalog();
+                fillSettingsForm();
+                fillRateForm();
+                catalogStatus('Catálogo actualizado. Los cambios se guardan al confirmar cada formulario.');
+            } catch (error) {
+                catalogStatus('No se pudo cargar el catálogo guardado. Recargá la página para reintentar. La edición está deshabilitada.');
+                alert('No se pudo cargar el catálogo actualizado. Los productos de muestra pueden estar desactualizados. Recargá la página para reintentar.');
+            }
+        }
+
+        function canEditCatalog() {
+            if (!isBossModeActive || !catalogReady || catalogSaving) {
+                alert(catalogSaving ? 'Esperá a que termine el guardado.' : 'Ingresá al Modo Jefe y esperá a que cargue el catálogo.');
+                return false;
+            }
+            return true;
+        }
+
+        async function persistCatalog(previous) {
+            catalogSaving = true;
+            catalogStatus('Guardando cambios… No cierres la página.');
+            try {
+                var state = await catalogRequest('PUT', { products: products, categories: categories, settings: settings, revision: catalogRevision });
+                products = state.products;
+                categories = state.categories;
+                settings = state.settings || {};
+                catalogRevision = state.revision;
+                catalogStatus('Cambios guardados correctamente.');
+                return true;
+            } catch (error) {
+                products = previous.products;
+                categories = previous.categories;
+                settings = previous.settings;
+                catalogStatus('Cambios sin guardar: ' + error.message);
+                alert('No se guardaron los cambios. ' + error.message);
+                return false;
+            } finally {
+                catalogSaving = false;
+                refreshCatalog();
+            }
+        }
+
+        function catalogSnapshot() {
+            return JSON.parse(JSON.stringify({ products: products, categories: categories, settings: settings }));
+        }
+
+        window.addEventListener('beforeunload', function(event) {
+            if (catalogSaving) { event.preventDefault(); event.returnValue = ''; }
+        });
+
+        // ===== VARIANTES DE PRODUCTO (CAPACIDAD Y COLOR) =====
+        function productCapacities(p) {
+            if (Array.isArray(p.capacities) && p.capacities.length) return p.capacities;
+            return p.gb ? [{ gb: p.gb, extra: 0 }] : [];
+        }
+
+        function productColors(p) {
+            return Array.isArray(p.colors) ? p.colors : [];
+        }
+
+        function normalizeGb(value) {
+            return String(value || '').replace(/\s+/g, '').toUpperCase();
+        }
+
+        function productBasePrice(p) {
+            return (isWholesaleActive && typeof p.wholesalePrice === "number") ? p.wholesalePrice : (p.isOffer && p.offerPrice > 0 ? p.offerPrice : p.price);
+        }
+
+        function capacityExtra(p, gb) {
+            var cap = productCapacities(p).find(function(c) { return c.gb === gb; });
+            return cap ? (Number(cap.extra) || 0) : 0;
+        }
+
+        function itemBasePrice(item) {
+            return productBasePrice(item.product) + capacityExtra(item.product, item.gb);
+        }
+
+        function productSearchText(p) {
+            return [p.title, p.brand, p.category, p.subcategory, p.description]
+                .concat(productCapacities(p).map(function(c) { return c.gb; }))
+                .concat(productColors(p).map(function(c) { return c.name; }))
+                .filter(Boolean).join(' ').toLowerCase();
+        }
+
+        function productMatchesSearch(p, query) {
+            if (!query) return true;
+            var text = productSearchText(p);
+            var compactText = text.replace(/\s+/g, '');
+            return query.split(/\s+/).every(function(word) { return text.includes(word) || compactText.includes(word); });
+        }
+
+        function categoryHref(name) {
+            return '#/categoria/' + encodeURIComponent(name);
+        }
+
+        // ===== REDES SOCIALES Y CONTACTO =====
+        function whatsappNumber() {
+            return (settings && settings.whatsapp) || DEFAULT_WHATSAPP;
+        }
+
+        function socialLinksList() {
+            var list = [{ key: 'whatsapp', label: 'WhatsApp', icon: 'fa-brands fa-whatsapp', color: 'hover:text-emerald-400', href: 'https://wa.me/' + whatsappNumber() }];
+            if (settings.instagram) list.push({ key: 'instagram', label: 'Instagram', icon: 'fa-brands fa-instagram', color: 'hover:text-pink-400', href: settings.instagram });
+            if (settings.facebook) list.push({ key: 'facebook', label: 'Facebook', icon: 'fa-brands fa-facebook', color: 'hover:text-blue-400', href: settings.facebook });
+            if (settings.tiktok) list.push({ key: 'tiktok', label: 'TikTok', icon: 'fa-brands fa-tiktok', color: 'hover:text-white', href: settings.tiktok });
+            if (settings.email) list.push({ key: 'email', label: 'Correo', icon: 'fa-solid fa-envelope', color: 'hover:text-amber-300', href: 'mailto:' + settings.email });
+            return list;
+        }
+
+        function renderSocialLinks() {
+            var links = socialLinksList();
+            var top = document.getElementById('social-links-top');
+            var footer = document.getElementById('social-links-footer');
+            var floatBtn = document.getElementById('whatsapp-float');
+            var anchor = function(l, cls) {
+                var external = l.key !== 'email' ? ' target="_blank" rel="noopener"' : '';
+                return '<a href="' + escapeHTML(l.href) + '"' + external + ' title="' + l.label + '" aria-label="' + l.label + '" class="' + cls + ' ' + l.color + ' transition"><i class="' + l.icon + '"></i></a>';
+            };
+            if (top) top.innerHTML = links.map(function(l) { return anchor(l, 'text-indigo-300'); }).join('');
+            if (footer) footer.innerHTML = links.map(function(l) {
+                return anchor(l, 'w-10 h-10 rounded-full bg-gray-800 text-gray-300 flex items-center justify-center text-lg border border-gray-700');
+            }).join('');
+            if (floatBtn) floatBtn.href = 'https://wa.me/' + whatsappNumber() + '?text=' + encodeURIComponent('¡Hola Electrónica del Nordeste! Quisiera hacer una consulta.');
+        }
+
+        function fillSettingsForm() {
+            var map = { sWhatsapp: 'whatsapp', sInstagram: 'instagram', sFacebook: 'facebook', sTiktok: 'tiktok', sEmail: 'email' };
+            Object.keys(map).forEach(function(id) {
+                var input = document.getElementById(id);
+                if (input) input.value = settings[map[id]] || (id === 'sWhatsapp' ? DEFAULT_WHATSAPP : '');
+            });
+        }
+
+        async function handleSaveSettings(e) {
+            e.preventDefault();
+            if (!canEditCatalog()) return;
+            var previous = catalogSnapshot();
+            var value = function(id) { return document.getElementById(id).value.trim(); };
+            var next = {
+                whatsapp: value('sWhatsapp').replace(/\D/g, ''),
+                instagram: value('sInstagram'),
+                facebook: value('sFacebook'),
+                tiktok: value('sTiktok'),
+                email: value('sEmail')
+            };
+            if (next.whatsapp && !/^\d{8,15}$/.test(next.whatsapp)) { alert('El número de WhatsApp debe tener entre 8 y 15 dígitos, con código de país (ej: 5493716411531).'); return; }
+            var badUrl = ['instagram', 'facebook', 'tiktok'].find(function(k) { return next[k] && !/^https:\/\/[^\s<>"']+$/i.test(next[k]); });
+            if (badUrl) { alert('El enlace de ' + badUrl + ' debe empezar con https://'); return; }
+            settings = Object.assign({}, settings, next);
+            if (await persistCatalog(previous)) {
+                fillSettingsForm();
+                alert('Redes sociales guardadas correctamente.');
+            } else {
+                fillSettingsForm();
+            }
+        }
+
+        // ===== NAVEGACIÓN POR ENLACES (cada vista tiene su dirección) =====
+        var previousRouteHash = null;
+
+        function parseRoute() {
+            var raw = location.hash.replace(/^#\/?/, '');
+            var slash = raw.indexOf('/');
+            var name = slash === -1 ? raw : raw.slice(0, slash);
+            var arg = slash === -1 ? '' : raw.slice(slash + 1);
+            try { arg = decodeURIComponent(arg); } catch (error) { arg = ''; }
+            return { name: name || 'home', arg: arg };
+        }
+
+        function navigateTo(hash) {
+            if (location.hash === hash) applyRoute();
+            else location.hash = hash;
+        }
+
+        function scrollToCatalog() {
+            var anchor = document.getElementById('catalog-anchor');
+            if (anchor) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function applyRoute(options) {
+            options = options || {};
+            var route = parseRoute();
+            var scroll = !options.initial;
+            if (route.name !== 'producto') closeProductModalDOM();
+
+            if (route.name === 'jefe') {
+                if (isBossModeActive) {
+                    showSectionDOM('boss');
+                } else {
+                    showSectionDOM('home');
+                    openBossModal();
+                }
+                if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else if (route.name === 'producto') {
+                showSectionDOM('home');
+                openProductModalDOM(Number(route.arg));
+            } else if (route.name === 'categoria' || route.name === 'catalogo') {
+                selectedCategoryFilter = route.name === 'categoria' && route.arg ? route.arg : 'ALL';
+                showSectionDOM('home');
+                renderCategoryFilters();
+                applyFilters();
+                if (scroll) setTimeout(scrollToCatalog, 30);
+            } else {
+                selectedCategoryFilter = 'ALL';
+                showSectionDOM('home');
+                renderCategoryFilters();
+                applyFilters();
+                if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            renderBreadcrumb();
+        }
+
+        window.addEventListener('hashchange', function(event) {
+            previousRouteHash = event.oldURL && event.oldURL.indexOf('#') !== -1 ? event.oldURL.slice(event.oldURL.indexOf('#')) : '#/';
+            hideSearchPreviews();
+            applyRoute();
+        });
+
+        function renderBreadcrumb() {
+            var nav = document.getElementById('breadcrumb');
+            if (!nav) return;
+            var route = parseRoute();
+            if (route.name === 'home') { nav.classList.add('hidden'); nav.innerHTML = ''; return; }
+            var linkCls = currentTheme === 'dark' ? 'text-indigo-300 hover:text-white' : 'text-indigo-700 hover:text-indigo-950';
+            var sep = '<i class="fa-solid fa-chevron-right text-[9px] text-gray-500"></i>';
+            var crumbs = ['<a href="#/" class="' + linkCls + ' flex items-center gap-1"><i class="fa-solid fa-house"></i> Inicio</a>'];
+            var catLink = function(name) { return '<a href="' + escapeHTML(categoryHref(name)) + '" class="' + linkCls + '">' + escapeHTML(name) + '</a>'; };
+            if (route.name === 'jefe') {
+                crumbs.push('<a href="#/jefe" class="' + linkCls + '">Modo Jefe</a>');
+            } else if (route.name === 'catalogo') {
+                crumbs.push('<a href="#/catalogo" class="' + linkCls + '">Catálogo completo</a>');
+            } else if (route.name === 'categoria') {
+                var parent = categories.find(function(c) { return c.subcategories.indexOf(route.arg) !== -1; });
+                crumbs.push('<a href="#/catalogo" class="' + linkCls + '">Catálogo</a>');
+                if (parent) crumbs.push(catLink(parent.name));
+                crumbs.push(catLink(route.arg));
+            } else if (route.name === 'producto') {
+                var p = products.find(function(item) { return item.id === Number(route.arg); });
+                crumbs.push('<a href="#/catalogo" class="' + linkCls + '">Catálogo</a>');
+                if (p) {
+                    if (p.category) crumbs.push(catLink(p.category));
+                    if (p.subcategory) crumbs.push(catLink(p.subcategory));
+                    crumbs.push('<a href="#/producto/' + p.id + '" class="' + linkCls + '">' + escapeHTML(p.title) + '</a>');
+                }
+            }
+            nav.innerHTML = '<div class="flex flex-wrap items-center gap-2">' + crumbs.join(sep) + '</div>';
+            nav.classList.remove('hidden');
+        }
+
+        // ===== VENTANA EMERGENTE DEL PRODUCTO CON ZOOM =====
+        var productModalId = null;
+        var modalSelection = { gb: '', color: '', qty: 1 };
+        var lastPointerType = 'mouse';
+
+        function openProductModalDOM(id) {
+            var p = products.find(function(item) { return item.id === id; });
+            if (!p) { if (catalogReady) { closeProductModalDOM(); } return; }
+            if (productModalId !== id) {
+                var caps = productCapacities(p);
+                var cols = productColors(p);
+                modalSelection = { gb: caps.length ? caps[0].gb : '', color: cols.length ? cols[0].name : '', qty: 1 };
+            }
+            productModalId = id;
+            renderProductModal();
+            var modal = document.getElementById('product-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeProductModalDOM() {
+            productModalId = null;
+            var modal = document.getElementById('product-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        function closeProductModal() {
+            if (previousRouteHash && previousRouteHash.indexOf('#/producto') !== 0) history.back();
+            else location.hash = '#/catalogo';
+        }
+
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape' && productModalId !== null) closeProductModal();
+        });
+
+        function renderProductModal() {
+            var p = products.find(function(item) { return item.id === productModalId; });
+            var content = document.getElementById('product-modal-content');
+            if (!p || !content) return;
+            var dark = currentTheme === 'dark';
+            content.className = 'modal-in w-full max-w-4xl max-h-[94vh] overflow-y-auto rounded-3xl shadow-2xl border relative ' + (dark ? 'bg-gray-900 border-gray-800 text-white' : 'bg-white border-gray-200 text-gray-900');
+            var caps = productCapacities(p);
+            var cols = productColors(p);
+            var selColor = cols.find(function(c) { return c.name === modalSelection.color; });
+            var image = (selColor && selColor.image) || p.image;
+            var extra = capacityExtra(p, modalSelection.gb);
+            var price = productBasePrice(p) + extra;
+            var strike = '';
+            if (!isWholesaleActive && p.isOffer && p.offerPrice > 0) strike = formatPrice(p.price + extra);
+            if (isWholesaleActive && p.price > p.wholesalePrice) strike = formatPrice(p.price + extra);
+            var chipBase = 'px-3.5 py-2 rounded-xl text-xs font-bold border transition ';
+            var chipOff = dark ? 'border-gray-700 bg-gray-800 text-gray-200 hover:border-indigo-400' : 'border-gray-300 bg-gray-50 text-gray-700 hover:border-indigo-500';
+            var chipOn = 'border-indigo-500 bg-indigo-600 text-white shadow';
+
+            var capsHtml = caps.length ? '<div class="space-y-2"><span class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Capacidad</span><div class="flex flex-wrap gap-2">' +
+                caps.map(function(c, i) {
+                    var active = c.gb === modalSelection.gb;
+                    var diff = (Number(c.extra) || 0) - (Number(caps[0].extra) || 0);
+                    return '<button type="button" aria-pressed="' + active + '" onclick="selectModalCapacity(' + i + ')" class="' + chipBase + (active ? chipOn : chipOff) + '">' + escapeHTML(c.gb) +
+                        (diff > 0 ? ' <span class="opacity-75 font-semibold">+' + formatPrice(diff) + '</span>' : '') + '</button>';
+                }).join('') + '</div></div>' : '';
+
+            var colorsHtml = cols.length ? '<div class="space-y-2"><span class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Color: <span class="' + (dark ? 'text-white' : 'text-gray-900') + ' normal-case">' + escapeHTML(modalSelection.color) + '</span></span><div class="flex flex-wrap gap-2.5">' +
+                cols.map(function(c, i) {
+                    var active = c.name === modalSelection.color;
+                    return '<button type="button" aria-pressed="' + active + '" aria-label="' + escapeHTML(c.name) + '" title="' + escapeHTML(c.name) + '" onclick="selectModalColor(' + i + ')" class="swatch w-9 h-9 rounded-full transition ' + (active ? 'ring-4 ring-indigo-500 ring-offset-2 ' + (dark ? 'ring-offset-gray-900' : 'ring-offset-white') : 'hover:scale-110') + '" style="background:' + escapeHTML(c.hex) + '"></button>';
+                }).join('') + '</div></div>' : '';
+
+            var thumbs = [{ image: p.image, label: 'Principal', color: '' }].concat((Array.isArray(p.images) ? p.images : []).map(function(src) { return { image: src, label: 'Foto', color: '' }; })).concat(cols.filter(function(c) { return c.image; }).map(function(c) { return { image: c.image, label: c.name, color: c.name }; }));
+            var thumbsHtml = thumbs.length > 1 ? '<div class="flex gap-2 overflow-x-auto no-scrollbar pt-3">' + thumbs.map(function(t) {
+                var active = t.image === image;
+                var onclick = t.color ? 'selectModalColorByName(\'' + safeInlineString(t.color) + '\')' : 'showModalImage(\'' + safeInlineString(t.image) + '\')';
+                return '<button type="button" onclick="' + onclick + '" title="' + escapeHTML(t.label) + '" class="flex-shrink-0 w-16 h-16 rounded-xl overflow-hidden border-2 p-1 ' + (active ? 'border-indigo-500' : (dark ? 'border-gray-700' : 'border-gray-200')) + ' ' + (dark ? 'bg-gray-950/60' : 'bg-gray-50') + '"><img src="' + escapeHTML(t.image) + '" alt="" class="w-full h-full object-contain"></button>';
+            }).join('') + '</div>' : '';
+
+            var variantText = [modalSelection.gb, modalSelection.color].filter(Boolean).join(' • ');
+            var waText = '¡Hola Electrónica del Nordeste! Quisiera consultar por: ' + p.title + (variantText ? ' [' + variantText + ']' : '') + ' - ' + formatPrice(price) + '\n' + location.origin + location.pathname + '#/producto/' + p.id;
+            var waHref = 'https://wa.me/' + whatsappNumber() + '?text=' + encodeURIComponent(waText);
+
+            content.innerHTML =
+                '<button type="button" onclick="closeProductModal()" aria-label="Cerrar" class="absolute top-3 right-3 z-20 w-10 h-10 rounded-full ' + (dark ? 'bg-gray-800 hover:bg-gray-700 text-gray-200' : 'bg-gray-100 hover:bg-gray-200 text-gray-700') + ' text-2xl font-bold flex items-center justify-center">&times;</button>' +
+                '<div class="grid grid-cols-1 md:grid-cols-2 gap-6 p-5 sm:p-7">' +
+                    '<div>' +
+                        '<div id="zoom-box" class="zoom-box relative rounded-2xl h-72 sm:h-96 flex items-center justify-center p-3 ' + (dark ? 'bg-gray-950/60 border border-gray-800' : 'bg-gray-50 border border-gray-100') + (p.isOffer && !isWholesaleActive ? ' fire-border' : '') + '" onpointerdown="lastPointerType = event.pointerType" onpointermove="zoomMove(event)" onpointerleave="zoomLeave(event)" onclick="zoomToggle(event)">' +
+                            '<img id="zoom-img" src="' + escapeHTML(image) + '" alt="' + escapeHTML(p.title) + '" class="max-h-full max-w-full object-contain select-none" draggable="false">' +
+                        '</div>' +
+                        '<p class="text-[10px] text-gray-400 text-center mt-2"><i class="fa-solid fa-magnifying-glass-plus"></i> Pasá el mouse o tocá la imagen para ampliar</p>' +
+                        thumbsHtml +
+                    '</div>' +
+                    '<div class="space-y-5">' +
+                        '<div class="pr-10">' +
+                            '<span class="text-[11px] uppercase font-bold text-gray-400 tracking-wider">' + escapeHTML(p.brand) + ' • ' + escapeHTML(p.category) + (p.subcategory ? ' • ' + escapeHTML(p.subcategory) : '') + '</span>' +
+                            '<h2 id="product-modal-title" class="text-2xl font-black leading-tight mt-1">' + escapeHTML(p.title) + '</h2>' +
+                        '</div>' +
+                        '<div class="flex items-baseline gap-3 flex-wrap">' +
+                            '<span class="text-3xl font-black ' + (dark ? 'text-indigo-400' : 'text-indigo-950') + '">' + formatPrice(price) + '</span>' +
+                            (strike ? '<span class="text-sm text-gray-400 line-through">' + strike + '</span>' : '') +
+                            (isWholesaleActive ? '<span class="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">Precio Mayorista</span>' : (p.isOffer ? '<span class="bg-gradient-to-r from-red-600 to-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full uppercase">🔥 Oferta</span>' : '')) +
+                        '</div>' +
+                        (p.description ? '<p class="text-sm leading-relaxed ' + (dark ? 'text-gray-300' : 'text-gray-600') + ' whitespace-pre-line">' + escapeHTML(p.description) + '</p>' : '') +
+                        capsHtml +
+                        colorsHtml +
+                        '<div class="flex items-center gap-3">' +
+                            '<span class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Cantidad</span>' +
+                            '<div class="flex items-center rounded-xl border ' + (dark ? 'border-gray-700 bg-gray-800' : 'border-gray-300 bg-gray-50') + '">' +
+                                '<button type="button" onclick="changeModalQty(-1)" aria-label="Restar" class="w-9 h-9 font-bold">-</button>' +
+                                '<span class="w-8 text-center font-bold">' + modalSelection.qty + '</span>' +
+                                '<button type="button" onclick="changeModalQty(1)" aria-label="Sumar" class="w-9 h-9 font-bold">+</button>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">' +
+                            '<button type="button" onclick="addModalSelectionToCart()" class="py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm rounded-xl shadow transition flex items-center justify-center gap-2"><i class="fa-solid fa-cart-plus"></i> Agregar al Carrito</button>' +
+                            '<a href="' + escapeHTML(waHref) + '" target="_blank" rel="noopener" class="py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm rounded-xl shadow transition flex items-center justify-center gap-2"><i class="fa-brands fa-whatsapp text-lg"></i> Consultar</a>' +
+                        '</div>' +
+                        (isBossModeActive ? '<button type="button" onclick="editProductInBoss(' + p.id + ')" class="w-full py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-xl"><i class="fa-solid fa-pen"></i> Editar en Modo Jefe</button>' : '') +
+                    '</div>' +
+                '</div>';
+        }
+
+        function selectModalCapacity(index) {
+            var p = products.find(function(item) { return item.id === productModalId; });
+            var cap = p && productCapacities(p)[index];
+            if (!cap) return;
+            modalSelection.gb = cap.gb;
+            renderProductModal();
+        }
+
+        function selectModalColor(index) {
+            var p = products.find(function(item) { return item.id === productModalId; });
+            var color = p && productColors(p)[index];
+            if (!color) return;
+            modalSelection.color = color.name;
+            renderProductModal();
+        }
+
+        function selectModalColorByName(name) {
+            var p = products.find(function(item) { return item.id === productModalId; });
+            var index = p ? productColors(p).findIndex(function(c) { return c.name === name; }) : -1;
+            if (index !== -1) selectModalColor(index);
+        }
+
+        function showModalImage(src) {
+            var img = document.getElementById('zoom-img');
+            if (img) img.src = src;
+        }
+
+        function changeModalQty(delta) {
+            modalSelection.qty = Math.max(1, Math.min(999, modalSelection.qty + delta));
+            renderProductModal();
+        }
+
+        function addModalSelectionToCart() {
+            var id = productModalId;
+            addToCart(id, modalSelection.gb, modalSelection.color, modalSelection.qty);
+        }
+
+        function setZoomOrigin(event) {
+            var box = document.getElementById('zoom-box');
+            var img = document.getElementById('zoom-img');
+            if (!box || !img) return;
+            var rect = box.getBoundingClientRect();
+            var x = ((event.clientX - rect.left) / rect.width) * 100;
+            var y = ((event.clientY - rect.top) / rect.height) * 100;
+            img.style.transformOrigin = Math.max(0, Math.min(100, x)) + '% ' + Math.max(0, Math.min(100, y)) + '%';
+        }
+
+        function zoomMove(event) {
+            if (event.pointerType !== 'mouse') return;
+            var box = document.getElementById('zoom-box');
+            if (box) box.classList.add('zoomed');
+            setZoomOrigin(event);
+        }
+
+        function zoomLeave(event) {
+            if (event.pointerType !== 'mouse') return;
+            var box = document.getElementById('zoom-box');
+            if (box) box.classList.remove('zoomed');
+        }
+
+        function zoomToggle(event) {
+            if (lastPointerType === 'mouse') return;
+            var box = document.getElementById('zoom-box');
+            if (!box) return;
+            setZoomOrigin(event);
+            box.classList.toggle('zoomed');
+        }
+
+        // ===== BÚSQUEDA CON VISTA PREVIA =====
+        function highlightMatch(text, query) {
+            var safe = escapeHTML(text);
+            var words = query.split(/\s+/).filter(Boolean).map(function(w) { return escapeHTML(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); });
+            if (!words.length) return safe;
+            return safe.replace(new RegExp('(' + words.join('|') + ')', 'gi'), '<mark>$1</mark>');
+        }
+
+        function hideSearchPreviews() {
+            ['main', 'mobile'].forEach(function(source) {
+                var box = document.getElementById('search-preview-' + source);
+                if (box) box.classList.add('hidden');
+            });
+        }
+
+        function renderSearchPreview(source) {
+            var input = document.getElementById(source === 'mobile' ? 'mobile-search-input' : 'main-search-input');
+            var box = document.getElementById('search-preview-' + source);
+            if (!input || !box) return;
+            var query = input.value.toLowerCase().trim();
+            if (!query) { box.classList.add('hidden'); return; }
+            var dark = currentTheme === 'dark';
+            box.className = 'search-preview absolute top-full z-50 rounded-2xl shadow-2xl border overflow-hidden ' + (source === 'mobile' ? 'left-3 right-3 mt-1 ' : 'left-0 right-0 mt-2 ') + (dark ? 'bg-gray-900 border-gray-700 text-white' : 'bg-white border-gray-200 text-gray-900');
+            var matches = products.filter(function(p) { return productMatchesSearch(p, query); });
+            var rowHover = dark ? 'hover:bg-gray-800 focus:bg-gray-800' : 'hover:bg-gray-100 focus:bg-gray-100';
+            if (!matches.length) {
+                box.innerHTML = '<div class="p-4 text-sm text-gray-400">No encontramos productos para "<strong>' + escapeHTML(input.value.trim()) + '</strong>".</div>';
+                return;
+            }
+            box.innerHTML = '<div class="max-h-[60vh] overflow-y-auto divide-y ' + (dark ? 'divide-gray-800' : 'divide-gray-100') + '">' + matches.slice(0, 6).map(function(p) {
+                    var caps = productCapacities(p);
+                    var minExtra = caps.length ? Math.min.apply(null, caps.map(function(c) { return Number(c.extra) || 0; })) : 0;
+                    var details = [p.brand, caps.map(function(c) { return c.gb; }).join(' / '), productColors(p).length ? productColors(p).length + ' colores' : ''].filter(Boolean).join(' • ');
+                    return '<a href="#/producto/' + p.id + '" class="search-result flex items-center gap-3 p-2.5 outline-none ' + rowHover + '">' +
+                            '<img src="' + escapeHTML(p.image) + '" alt="" class="w-12 h-12 object-contain rounded-lg flex-shrink-0 ' + (dark ? 'bg-gray-950/60' : 'bg-gray-50') + '">' +
+                            '<div class="min-w-0 flex-1">' +
+                                '<div class="text-sm font-bold truncate">' + highlightMatch(p.title, query) + '</div>' +
+                                '<div class="text-[11px] text-gray-400 truncate">' + escapeHTML(details) + '</div>' +
+                            '</div>' +
+                            '<div class="text-sm font-extrabold whitespace-nowrap ' + (dark ? 'text-indigo-400' : 'text-indigo-950') + '">' + formatPrice(productBasePrice(p) + minExtra) + '</div>' +
+                        '</a>';
+                }).join('') + '</div>' +
+                '<button type="button" onclick="showAllSearchResults()" class="w-full text-center text-xs font-bold py-2.5 ' + (dark ? 'bg-gray-950 text-indigo-300 hover:text-white' : 'bg-gray-50 text-indigo-700 hover:text-indigo-950') + '">Ver los ' + matches.length + ' resultados en el catálogo <i class="fa-solid fa-arrow-right"></i></button>';
+        }
+
+        function showAllSearchResults() {
+            hideSearchPreviews();
+            if (parseRoute().name === 'jefe' || parseRoute().name === 'producto') {
+                selectedCategoryFilter = 'ALL';
+                navigateTo('#/catalogo');
+            } else {
+                showSectionDOM('home');
+                scrollToCatalog();
+            }
+        }
+
+        function searchKeydown(event, source) {
+            var box = document.getElementById('search-preview-' + source);
+            if (event.key === 'Escape') { hideSearchPreviews(); return; }
+            if (event.key === 'Enter') { event.preventDefault(); showAllSearchResults(); return; }
+            if (event.key === 'ArrowDown' && box && !box.classList.contains('hidden')) {
+                var first = box.querySelector('.search-result');
+                if (first) { event.preventDefault(); first.focus(); }
+            }
+        }
+
+        document.addEventListener('keydown', function(event) {
+            var current = document.activeElement;
+            if (!current || !current.classList || !current.classList.contains('search-result')) return;
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                var items = Array.prototype.slice.call(current.parentNode.querySelectorAll('.search-result'));
+                var next = items[items.indexOf(current) + (event.key === 'ArrowDown' ? 1 : -1)];
+                if (next) next.focus();
+            } else if (event.key === 'Escape') {
+                hideSearchPreviews();
+            }
+        });
+
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest || !event.target.closest('.search-wrap')) hideSearchPreviews();
+        });
+
+        // ===== SUBIDA DE FOTOS (MODO JEFE) =====
+        function isImageRef(value) {
+            return /^https?:\/\/[^\s<>"']+$/i.test(value) || /^\/api\/images\/[A-Za-z0-9_-]{8,80}$/.test(value);
+        }
+
+        // Achica la foto en el navegador (máx. 1600 px) para que cargue rápido en la tienda.
+        function prepareImage(file) {
+            return new Promise(function(resolve) {
+                if (file.type === 'image/gif' || !/^image\//.test(file.type)) { resolve(file); return; }
+                var url = URL.createObjectURL(file);
+                var img = new Image();
+                img.onload = function() {
+                    var max = 1600;
+                    var scale = Math.min(1, max / Math.max(img.width, img.height));
+                    var canvas = document.createElement('canvas');
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                    URL.revokeObjectURL(url);
+                    canvas.toBlob(function(blob) { resolve(blob && blob.size < file.size ? blob : file); }, 'image/webp', 0.86);
+                };
+                img.onerror = function() { URL.revokeObjectURL(url); resolve(file); };
+                img.src = url;
+            });
+        }
+
+        async function uploadImageFile(file) {
+            var blob = await prepareImage(file);
+            var response = await fetch('/api/images', {
+                method: 'POST',
+                headers: { 'Content-Type': blob.type || file.type },
+                body: blob,
+                credentials: 'same-origin'
+            });
+            var result = await response.json().catch(function() { return {}; });
+            if (!response.ok || !result.url) throw new Error(result.error || 'No se pudo subir la foto.');
+            return result.url;
+        }
+
+        async function uploadIntoInput(fileInput, target) {
+            var input = typeof target === 'string' ? document.getElementById(target) : target;
+            var file = fileInput.files && fileInput.files[0];
+            if (!file || !input) return;
+            var label = fileInput.parentElement;
+            label.style.opacity = '0.6';
+            try {
+                input.value = await uploadImageFile(file);
+                updateImagePreview();
+            } catch (error) {
+                alert(error.message);
+            } finally {
+                label.style.opacity = '';
+                fileInput.value = '';
+            }
+        }
+
+        function updateImagePreview() {
+            var input = document.getElementById('pImage');
+            var preview = document.getElementById('pImagePreview');
+            if (!input || !preview) return;
+            var v = input.value.trim();
+            if (v && isImageRef(v)) { preview.src = v; preview.classList.remove('hidden'); }
+            else { preview.removeAttribute('src'); preview.classList.add('hidden'); }
+        }
+
+        var galleryImages = [];
+        function renderGallery() {
+            var box = document.getElementById('pGallery');
+            if (!box) return;
+            box.innerHTML = galleryImages.length ? galleryImages.map(function(src, i) {
+                return '<div class="relative w-16 h-16 rounded-xl overflow-hidden border border-gray-700 bg-gray-950/60">' +
+                    '<img src="' + escapeHTML(src) + '" alt="" class="w-full h-full object-contain">' +
+                    '<button type="button" onclick="removeGalleryImage(' + i + ')" aria-label="Quitar foto" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-red-600 text-white text-[10px]"><i class="fa-solid fa-xmark"></i></button>' +
+                '</div>';
+            }).join('') : '<span class="text-[11px] text-gray-500">Sin fotos adicionales.</span>';
+        }
+        function removeGalleryImage(i) { galleryImages.splice(i, 1); renderGallery(); }
+        async function uploadGalleryImages(fileInput) {
+            var files = Array.prototype.slice.call(fileInput.files || []);
+            var label = fileInput.parentElement;
+            label.style.opacity = '0.6';
+            try {
+                for (var i = 0; i < files.length; i++) {
+                    if (galleryImages.length >= 12) { alert('Máximo 12 fotos adicionales.'); break; }
+                    galleryImages.push(await uploadImageFile(files[i]));
+                    renderGallery();
+                }
+            } catch (error) {
+                alert(error.message);
+            } finally {
+                label.style.opacity = '';
+                fileInput.value = '';
+            }
+        }
+
+        // ===== LISTADO DE PRODUCTOS EN MODO JEFE =====
+        var STOCK_LABELS = { in: 'En stock', low: 'Últimas unidades', out: 'Sin stock' };
+        function productStock(p) { return p.stock === 'out' || p.stock === 'low' ? p.stock : 'in'; }
+
+        function renderBossProductList() {
+            var box = document.getElementById('boss-product-list');
+            if (!box) return;
+            var q = (document.getElementById('boss-product-search')?.value || '').toLowerCase().trim();
+            var items = products.filter(function(p) { return productMatchesSearch(p, q); });
+            if (!items.length) { box.innerHTML = '<p class="text-xs text-gray-400 py-4 text-center">No hay productos.</p>'; return; }
+            box.innerHTML = items.map(function(p) {
+                var stock = productStock(p);
+                return '<div class="flex flex-wrap items-center gap-3 py-3 ' + (p.hidden ? 'opacity-60' : '') + '">' +
+                    '<img src="' + escapeHTML(p.image) + '" alt="" class="w-12 h-12 object-contain rounded-lg bg-gray-950/60 flex-shrink-0">' +
+                    '<div class="flex-1 min-w-[10rem]">' +
+                        '<p class="text-sm font-bold text-white leading-tight">' + escapeHTML(p.title) + '</p>' +
+                        '<p class="text-[11px] text-gray-400">' + escapeHTML(p.brand || '') + ' · U$S ' + Number(p.price).toFixed(2) + (p.isOffer ? ' · <span class="text-amber-400">🔥 Oferta</span>' : '') + (p.hidden ? ' · <span class="text-gray-300">Oculto</span>' : '') + '</p>' +
+                    '</div>' +
+                    '<select onchange="setProductStock(' + p.id + ', this.value)" aria-label="Stock" class="border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1.5 text-xs ' + (stock === 'out' ? 'text-red-300' : stock === 'low' ? 'text-amber-300' : '') + '">' +
+                        ['in', 'low', 'out'].map(function(k) { return '<option value="' + k + '"' + (k === stock ? ' selected' : '') + '>' + STOCK_LABELS[k] + '</option>'; }).join('') +
+                    '</select>' +
+                    '<button type="button" onclick="toggleProductHidden(' + p.id + ')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ' + (p.hidden ? 'bg-emerald-700 hover:bg-emerald-600' : 'bg-gray-700 hover:bg-gray-600') + ' text-white"><i class="fa-solid ' + (p.hidden ? 'fa-eye' : 'fa-eye-slash') + '"></i> ' + (p.hidden ? 'Mostrar' : 'Ocultar') + '</button>' +
+                    '<button type="button" onclick="editProductInBoss(' + p.id + ')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white"><i class="fa-solid fa-pen"></i> Editar</button>' +
+                    '<button type="button" onclick="deleteProductInBoss(' + p.id + ')" aria-label="Eliminar" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-700 text-white"><i class="fa-solid fa-trash-can"></i></button>' +
+                '</div>';
+            }).join('');
+        }
+
+        async function setProductStock(id, stock) {
+            if (!canEditCatalog()) { renderBossProductList(); return; }
+            var previous = catalogSnapshot();
+            var p = products.find(function(item) { return item.id === Number(id); });
+            if (!p) return;
+            p.stock = stock;
+            await persistCatalog(previous);
+        }
+
+        async function toggleProductHidden(id) {
+            if (!canEditCatalog()) return;
+            var previous = catalogSnapshot();
+            var p = products.find(function(item) { return item.id === Number(id); });
+            if (!p) return;
+            p.hidden = !p.hidden;
+            await persistCatalog(previous);
+        }
+
+        // ===== EDITOR DE CAPACIDADES Y COLORES (MODO JEFE) =====
+        function addCapacityRow(gb, extra) {
+            var list = document.getElementById('pCapacities');
+            var row = document.createElement('div');
+            row.className = 'capacity-row flex gap-2 items-center';
+            row.innerHTML = '<input type="text" maxlength="40" placeholder="Ej: 128GB" aria-label="Capacidad" class="cap-gb flex-1 min-w-0 border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1.5 text-xs">' +
+                '<input type="number" step="0.01" min="0" placeholder="+ U$S" aria-label="Recargo en dólares" class="cap-extra w-24 border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1.5 text-xs">' +
+                '<button type="button" aria-label="Quitar capacidad" class="text-red-400 hover:text-red-300 px-1"><i class="fa-solid fa-trash-can"></i></button>';
+            row.querySelector('.cap-gb').value = gb || '';
+            row.querySelector('.cap-extra').value = extra ? extra : '';
+            row.querySelector('button').onclick = function() { row.remove(); };
+            list.appendChild(row);
+        }
+
+        function addColorRow(name, hex, image) {
+            var list = document.getElementById('pColors');
+            var row = document.createElement('div');
+            row.className = 'color-row flex flex-wrap sm:flex-nowrap gap-2 items-center';
+            row.innerHTML = '<input type="color" aria-label="Tono del color" class="col-hex w-9 h-8 rounded border border-gray-700 bg-gray-800 cursor-pointer flex-shrink-0">' +
+                '<input type="text" maxlength="60" placeholder="Nombre (Ej: Negro)" aria-label="Nombre del color" class="col-name w-28 sm:w-32 border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1.5 text-xs">' +
+                '<input type="text" placeholder="Foto de este color (enlace o subila)" aria-label="Foto del color" class="col-image flex-1 min-w-0 border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1.5 text-xs">' +
+                '<label title="Subir foto de este color" class="px-2 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs cursor-pointer"><i class="fa-solid fa-upload"></i><input type="file" accept="image/*" class="hidden col-file"></label>' +
+                '<button type="button" aria-label="Quitar color" class="col-remove text-red-400 hover:text-red-300 px-1"><i class="fa-solid fa-trash-can"></i></button>';
+            row.querySelector('.col-hex').value = /^#[0-9a-f]{6}$/i.test(hex || '') ? hex : '#111827';
+            row.querySelector('.col-name').value = name || '';
+            row.querySelector('.col-image').value = image || '';
+            row.querySelector('.col-remove').onclick = function() { row.remove(); };
+            row.querySelector('.col-file').onchange = function() { uploadIntoInput(this, row.querySelector('.col-image')); };
+            list.appendChild(row);
+        }
+
+        function readCapacityRows() {
+            var result = [];
+            var rows = document.querySelectorAll('#pCapacities .capacity-row');
+            for (var i = 0; i < rows.length; i++) {
+                var gb = rows[i].querySelector('.cap-gb').value.trim();
+                var extra = Number(rows[i].querySelector('.cap-extra').value) || 0;
+                if (!gb) continue;
+                if (extra < 0) { alert('El recargo de la capacidad "' + gb + '" no puede ser negativo.'); return null; }
+                if (result.some(function(c) { return normalizeGb(c.gb) === normalizeGb(gb); })) { alert('La capacidad "' + gb + '" está repetida.'); return null; }
+                result.push({ gb: gb, extra: extra });
+            }
+            return result;
+        }
+
+        function readColorRows() {
+            var result = [];
+            var rows = document.querySelectorAll('#pColors .color-row');
+            for (var i = 0; i < rows.length; i++) {
+                var name = rows[i].querySelector('.col-name').value.trim();
+                var hex = rows[i].querySelector('.col-hex').value;
+                var image = rows[i].querySelector('.col-image').value.trim();
+                if (!name && !image) continue;
+                if (!name) { alert('Cada color necesita un nombre.'); return null; }
+                if (image && !isImageRef(image)) { alert('La foto del color "' + name + '" debe ser una foto subida o un enlace que empiece con https://'); return null; }
+                if (result.some(function(c) { return c.name.toLowerCase() === name.toLowerCase(); })) { alert('El color "' + name + '" está repetido.'); return null; }
+                result.push({ name: name, hex: hex, image: image });
+            }
+            return result;
+        }
+
+        function toggleTheme() {
+            currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            applyTheme();
+        }
+
+        function applyTheme() {
+            var body = document.getElementById('app-body');
+            var header = document.getElementById('app-header');
+            var menuBtn = document.getElementById('menu-btn');
+            var brandTitle = document.getElementById('brand-title');
+            var brandSubtitle = document.getElementById('brand-subtitle');
+            var mainSearch = document.getElementById('main-search-input');
+            var gbSelect = document.getElementById('gb-filter-select');
+            var mobileBar = document.getElementById('mobile-search-bar');
+            var mobileSearch = document.getElementById('mobile-search-input');
+            var mobileGb = document.getElementById('mobile-gb-filter');
+            var mostViewedBox = document.getElementById('most-viewed-box');
+            var mostViewedHeading = document.getElementById('most-viewed-heading');
+            var filtersContainer = document.getElementById('filters-container');
+            var catalogTitle = document.getElementById('catalog-title');
+            var bossFormContainer = document.getElementById('boss-form-container');
+            var bossFormTitle = document.getElementById('boss-form-title');
+            var cartDrawer = document.getElementById('cart-drawer');
+            var cartSummary = document.getElementById('cart-summary-box');
+            var themeIcon = document.getElementById('theme-icon');
+            var themeText = document.getElementById('theme-text');
+            var sidebarMenu = document.getElementById('sidebar-menu');
+            var sidebarFooter = document.getElementById('sidebar-footer');
+            var wholesaleModal = document.getElementById('wholesale-modal-content');
+            var bossModal = document.getElementById('boss-modal-content');
+
+            if (currentTheme === 'dark') {
+                body.className = "bg-gray-950 text-gray-100 flex flex-col min-h-screen antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-300";
+                header.className = "bg-gray-900 border-b border-gray-800 shadow-md sticky top-0 z-40 transition-colors duration-300";
+                if(menuBtn) menuBtn.className = "p-2 rounded-lg hover:bg-gray-800 text-gray-200 text-xl focus:outline-none";
+                if(brandTitle) brandTitle.className = "font-extrabold text-xl leading-tight text-white tracking-tight";
+                if(brandSubtitle) brandSubtitle.className = "text-[10px] text-gray-400 font-medium tracking-wide uppercase";
+                if(mainSearch) mainSearch.className = "w-full pl-10 pr-4 py-2 border border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-gray-800 text-white placeholder-gray-400";
+                if(gbSelect) gbSelect.className = "border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500";
+                if(mobileBar) mobileBar.className = "relative search-wrap p-3 bg-gray-800/80 border-t border-gray-700 md:hidden flex gap-2";
+                if(mobileSearch) mobileSearch.className = "w-full px-3 py-2 border border-gray-700 rounded-lg text-sm bg-gray-900 text-white placeholder-gray-400";
+                if(mobileGb) mobileGb.className = "border border-gray-700 bg-gray-900 text-white rounded-lg px-2 text-xs";
+                if(mostViewedBox) mostViewedBox.className = "bg-gray-900 p-6 rounded-3xl shadow-sm border border-gray-800 space-y-4 transition-colors duration-300";
+                if(mostViewedHeading) mostViewedHeading.className = "text-xl font-extrabold text-white flex items-center gap-2";
+                if(filtersContainer) filtersContainer.className = "flex flex-wrap items-center justify-between gap-3 bg-gray-900 p-4 rounded-2xl shadow-sm border border-gray-800 transition-colors duration-300";
+                if(catalogTitle) catalogTitle.className = "text-2xl font-black text-white tracking-tight";
+                if(bossFormContainer) bossFormContainer.className = "bg-gray-900 p-6 rounded-3xl shadow-sm border border-gray-800 space-y-4 transition-colors duration-300";
+                if(bossFormTitle) bossFormTitle.className = "text-lg font-extrabold text-white";
+                if(cartDrawer) cartDrawer.className = "fixed top-0 right-0 bottom-0 w-full sm:w-[450px] bg-gray-900 text-white z-50 transform translate-x-full transition-transform duration-300 flex flex-col h-full overflow-hidden shadow-2xl border-l border-gray-800";
+                if(cartSummary) cartSummary.className = "bg-gray-800 p-3 rounded-2xl border border-gray-700 space-y-2 flex-shrink-0 text-xs";
+                if(themeIcon) themeIcon.className = "fa-solid fa-sun text-amber-400";
+                if(themeText) themeText.innerText = "Modo Claro";
+                if(sidebarMenu) sidebarMenu.className = "fixed top-0 left-0 bottom-0 w-80 bg-gray-900 text-gray-100 z-50 transform -translate-x-full transition-transform duration-300 shadow-2xl flex flex-col border-r border-gray-800";
+                if(sidebarFooter) sidebarFooter.className = "p-4 bg-gray-950 border-t border-gray-800 space-y-2";
+                if(wholesaleModal) wholesaleModal.className = "bg-gray-900 text-white border border-gray-800 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl relative";
+                if(bossModal) bossModal.className = "bg-gray-900 text-white border border-gray-800 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl relative";
+            } else {
+                body.className = "bg-gray-100 text-gray-800 flex flex-col min-h-screen antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-300";
+                header.className = "bg-white border-b border-gray-200 shadow-sm sticky top-0 z-40 transition-colors duration-300";
+                if(menuBtn) menuBtn.className = "p-2 rounded-lg hover:bg-gray-100 text-gray-700 text-xl focus:outline-none";
+                if(brandTitle) brandTitle.className = "font-extrabold text-xl leading-tight text-indigo-950 tracking-tight";
+                if(brandSubtitle) brandSubtitle.className = "text-[10px] text-gray-500 font-medium tracking-wide uppercase";
+                if(mainSearch) mainSearch.className = "w-full pl-10 pr-4 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-gray-50 text-gray-900 placeholder-gray-500";
+                if(gbSelect) gbSelect.className = "border border-gray-300 bg-gray-50 text-gray-800 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500";
+                if(mobileBar) mobileBar.className = "relative search-wrap p-3 bg-gray-100 border-t border-gray-200 md:hidden flex gap-2";
+                if(mobileSearch) mobileSearch.className = "w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 placeholder-gray-500";
+                if(mobileGb) mobileGb.className = "border border-gray-300 bg-white text-gray-900 rounded-lg px-2 text-xs";
+                if(mostViewedBox) mostViewedBox.className = "bg-white p-6 rounded-3xl shadow-sm border border-gray-100 space-y-4 transition-colors duration-300";
+                if(mostViewedHeading) mostViewedHeading.className = "text-xl font-extrabold text-indigo-950 flex items-center gap-2";
+                if(filtersContainer) filtersContainer.className = "flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl shadow-sm border border-gray-100 transition-colors duration-300";
+                if(catalogTitle) catalogTitle.className = "text-2xl font-black text-indigo-950 tracking-tight";
+                if(bossFormContainer) bossFormContainer.className = "bg-white p-6 rounded-3xl shadow-sm border border-gray-100 space-y-4 transition-colors duration-300";
+                if(bossFormTitle) bossFormTitle.className = "text-lg font-extrabold text-gray-800";
+                if(cartDrawer) cartDrawer.className = "fixed top-0 right-0 bottom-0 w-full sm:w-[450px] bg-white text-gray-900 z-50 transform translate-x-full transition-transform duration-300 flex flex-col h-full overflow-hidden shadow-2xl border-l border-gray-200";
+                if(cartSummary) cartSummary.className = "bg-gray-50 p-3 rounded-2xl border border-gray-200 space-y-2 flex-shrink-0 text-xs";
+                if(themeIcon) themeIcon.className = "fa-solid fa-moon text-indigo-300";
+                if(themeText) themeText.innerText = "Modo Oscuro";
+                if(sidebarMenu) sidebarMenu.className = "fixed top-0 left-0 bottom-0 w-80 bg-white text-gray-800 z-50 transform -translate-x-full transition-transform duration-300 shadow-2xl flex flex-col border-r border-gray-200";
+                if(sidebarFooter) sidebarFooter.className = "p-4 bg-gray-50 border-t border-gray-200 space-y-2";
+                if(wholesaleModal) wholesaleModal.className = "bg-white text-gray-900 border border-gray-200 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl relative";
+                if(bossModal) bossModal.className = "bg-white text-gray-900 border border-gray-200 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl relative";
+            }
+
+            renderProducts();
+            renderMostViewed();
+            renderCategoryFilters();
+            renderSidebarCategories();
+            renderBreadcrumb();
+            if (productModalId !== null) renderProductModal();
+            updateCartUI();
+        }
+
+        function escapeHTML(value) {
+            return String(value).replace(/[&<>"']/g, function(char) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char];
+            });
+        }
+
+        function safeInlineString(value) {
+            return escapeHTML(JSON.stringify(value).slice(1, -1).replace(/'/g, "\\u0027"));
+        }
+
+        // Llamas alrededor de la foto (productos en oferta).
+        function flamesHTML(big) {
+            var html = '';
+            var top = big ? 11 : 8, side = big ? 6 : 4;
+            for (var i = 0; i < top; i++) {
+                var x = 4 + (92 / (top - 1)) * i;
+                html += '<span class="flame" style="left:' + x.toFixed(1) + '%;top:-' + (big ? 26 : 20) + 'px;--d:' + (0.6 + (i % 4) * 0.15).toFixed(2) + 's;--delay:-' + ((i * 0.37) % 1).toFixed(2) + 's;--r:' + ((i % 3) - 1) * 6 + 'deg"></span>';
+                html += '<span class="flame" style="left:' + x.toFixed(1) + '%;bottom:-' + (big ? 14 : 10) + 'px;height:' + (big ? 30 : 24) + 'px;--d:' + (0.7 + (i % 3) * 0.15).toFixed(2) + 's;--delay:-' + ((i * 0.53) % 1).toFixed(2) + 's"></span>';
+            }
+            for (var j = 0; j < side; j++) {
+                var y = 12 + (76 / (side - 1)) * j;
+                var d = (0.65 + (j % 3) * 0.17).toFixed(2), delay = ((j * 0.41) % 1).toFixed(2);
+                html += '<span class="flame side" style="left:-' + (big ? 16 : 13) + 'px;top:' + y.toFixed(1) + '%;--r:-28deg;--d:' + d + 's;--delay:-' + delay + 's"></span>';
+                html += '<span class="flame side" style="right:-' + (big ? 16 : 13) + 'px;top:' + y.toFixed(1) + '%;--r:28deg;--d:' + d + 's;--delay:-' + ((j * 0.29) % 1).toFixed(2) + 's"></span>';
+            }
+            return '<div class="flames" aria-hidden="true">' + html + '</div>';
+        }
+
+        function stockBadgeHTML(p) {
+            var stock = productStock(p);
+            if (stock === 'out') return '<span class="bg-gray-700 text-white text-[10px] font-black px-2 py-0.5 rounded-full uppercase shadow-md">Sin stock</span>';
+            if (stock === 'low') return '<span class="bg-amber-500 text-gray-950 text-[10px] font-black px-2 py-0.5 rounded-full shadow-md">Últimas unidades</span>';
+            return '';
+        }
+
+        function createProductCardHTML(p) {
+            p = Object.assign({}, p);
+            ['title', 'image', 'brand', 'category', 'gb'].forEach(function(key) { p[key] = escapeHTML(p[key] || ''); });
+            var effPrice = p.price;
+            var wholesaleSavingsBadge = '';
+
+            if (isWholesaleActive) {
+                effPrice = p.wholesalePrice;
+                var discountPct = Math.round(((p.price - p.wholesalePrice) / p.price) * 100);
+                if (discountPct > 0) {
+                    wholesaleSavingsBadge = '<span class="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-md">-' + discountPct + '% OFF Mayorista</span>';
+                }
+            } else if (p.isOffer && p.offerPrice > 0) {
+                effPrice = p.offerPrice;
+            }
+
+            var bossButtons = isBossModeActive ? 
+                '<div class="absolute top-3 left-3 z-20 flex space-x-1">' +
+                    '<button onclick="deleteProductInBoss(' + p.id + ')" class="bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow flex items-center gap-1">' +
+                        '<i class="fa-solid fa-trash-can"></i> Eliminar' +
+                    '</button>' +
+                    '<button onclick="editProductInBoss(' + p.id + ')" class="bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold px-2 py-1 rounded-full shadow">' +
+                        '<i class="fa-solid fa-pen"></i>' +
+                    '</button>' +
+                '</div>' : '';
+
+            var caps = productCapacities(p);
+            var cols = productColors(p);
+            var minExtra = caps.length ? Math.min.apply(null, caps.map(function(c) { return Number(c.extra) || 0; })) : 0;
+            var hasPriceRange = caps.some(function(c) { return (Number(c.extra) || 0) !== minExtra; });
+            effPrice += minExtra;
+            var gbBadge = caps.length ? '<span class="bg-indigo-900 text-white text-[10px] font-bold px-2 py-0.5 rounded-full z-10">' + escapeHTML(caps.length > 1 ? caps.length + ' capacidades' : caps[0].gb) + '</span>' : '';
+            var swatchesHtml = cols.length ? '<div class="flex items-center gap-1 mt-1" aria-label="Colores disponibles">' + cols.slice(0, 6).map(function(c) {
+                    return '<span class="swatch w-3.5 h-3.5 rounded-full inline-block" style="background:' + escapeHTML(c.hex) + '" title="' + escapeHTML(c.name) + '"></span>';
+                }).join('') + (cols.length > 6 ? '<span class="text-[10px] text-gray-400">+' + (cols.length - 6) + '</span>' : '') + '</div>' : '';
+            var productHref = '#/producto/' + p.id;
+            var needsOptions = caps.length > 1 || cols.length > 0;
+            var offerBadge = (p.isOffer && !isWholesaleActive) ? '<span class="bg-gradient-to-r from-red-600 to-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider shadow-md">🔥 Oferta</span>' : '';
+            
+            var onFire = p.isOffer && !isWholesaleActive && productStock(p) !== 'out';
+            var isOut = productStock(p) === 'out';
+            var offerStrike = (p.isOffer && !isWholesaleActive && p.offerPrice > 0) ? '<span class="text-xs text-gray-400 line-through">' + formatPrice(p.price + minExtra) + '</span>' : '';
+            var wholesaleStrike = (isWholesaleActive && p.price > p.wholesalePrice) ? '<span class="text-xs text-gray-400 line-through">' + formatPrice(p.price + minExtra) + '</span>' : '';
+
+            var cardBg = currentTheme === 'dark' ? 'bg-gray-900 border-gray-800 text-white' : 'bg-white border-gray-100 text-gray-900';
+            var titleColor = currentTheme === 'dark' ? 'text-gray-100' : 'text-gray-900';
+            var priceColor = currentTheme === 'dark' ? 'text-indigo-400' : 'text-indigo-950';
+            var imgBg = currentTheme === 'dark' ? 'bg-gray-950/60' : 'bg-gray-50';
+
+            return '<div class="' + cardBg + ' rounded-3xl p-4 shadow-sm border flex flex-col justify-between relative group hover:shadow-md transition">' +
+                    bossButtons +
+                    '<div class="absolute top-3 right-3 z-10 flex flex-col items-end gap-1">' +
+                        (p.hidden ? '<span class="bg-gray-200 text-gray-900 text-[10px] font-black px-2 py-0.5 rounded-full shadow-md"><i class="fa-solid fa-eye-slash"></i> Oculto</span>' : '') +
+                        stockBadgeHTML(p) +
+                        offerBadge +
+                        wholesaleSavingsBadge +
+                        gbBadge +
+                    '</div>' +
+                    '<div class="' + (onFire ? 'fire-frame mx-2 mt-6 mb-5' : 'mb-3 mt-4 sm:mt-0') + (isOut ? ' out-of-stock' : '') + '">' +
+                        (onFire ? flamesHTML(false) : '') +
+                        '<a href="' + productHref + '" title="Ver ' + p.title + '" class="fire-inner block w-full h-44 rounded-2xl overflow-hidden ' + imgBg + (onFire ? ' fire-border' : '') + ' flex items-center justify-center p-2 cursor-zoom-in">' +
+                            '<img src="' + p.image + '" alt="' + p.title + '" loading="lazy" class="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-300">' +
+                        '</a>' +
+                    '</div>' +
+                    '<div class="space-y-2 flex-1 flex flex-col justify-between">' +
+                        '<div>' +
+                            '<span class="text-[10px] uppercase font-bold text-gray-400 tracking-wider">' + p.brand + ' • ' + p.category + '</span>' +
+                            '<a href="' + productHref + '" class="block hover:underline"><h4 class="font-bold ' + titleColor + ' text-sm line-clamp-2 leading-snug">' + p.title + '</h4></a>' +
+                            swatchesHtml +
+                        '</div>' +
+                        '<div>' +
+                            '<div class="flex items-baseline space-x-2 flex-wrap">' +
+                                (hasPriceRange ? '<span class="text-[10px] font-bold text-gray-400">Desde</span>' : '') +
+                                '<span class="font-extrabold ' + priceColor + ' text-base">' + formatPrice(effPrice) + '</span>' +
+                                offerStrike +
+                                wholesaleStrike +
+                            '</div>' +
+                            (isOut ?
+                            '<a href="' + productHref + '" class="w-full mt-3 py-2 bg-gray-700 text-gray-300 font-bold text-xs rounded-xl flex items-center justify-center space-x-1.5">' +
+                                '<i class="fa-solid fa-ban"></i>' +
+                                '<span>Sin stock · Ver detalle</span>' +
+                            '</a>' :
+                            needsOptions ?
+                            '<a href="' + productHref + '" class="w-full mt-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center space-x-1.5">' +
+                                '<i class="fa-solid fa-sliders"></i>' +
+                                '<span>Elegir Capacidad y Color</span>' +
+                            '</a>' :
+                            '<button onclick="addToCart(' + p.id + ')" class="w-full mt-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center space-x-1.5">' +
+                                '<i class="fa-solid fa-cart-plus"></i>' +
+                                '<span>Agregar al Carrito</span>' +
+                            '</button>') +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+        }
+
+        function renderSidebarCategories() {
+            var container = document.getElementById('sidebar-categories-list');
+            if (!container) return;
+
+            var linkClass = currentTheme === 'dark' ? 'text-indigo-400 hover:bg-gray-800' : 'text-indigo-900 hover:bg-indigo-50';
+            var catHeaderClass = currentTheme === 'dark' ? 'text-gray-200 hover:bg-gray-800' : 'text-gray-800 hover:bg-gray-100';
+            var subClass = currentTheme === 'dark' ? 'text-gray-400 hover:text-indigo-400' : 'text-gray-600 hover:text-indigo-600';
+
+            var html = '<a href="#/" onclick="toggleSidebarMenu()" class="block w-full text-left font-bold text-sm ' + linkClass + ' p-2.5 rounded-xl transition"><i class="fa-solid fa-house"></i> Inicio</a>' +
+                '<a href="#/catalogo" onclick="toggleSidebarMenu()" class="block w-full text-left font-bold text-sm ' + linkClass + ' p-2.5 rounded-xl transition">' +
+                    'Ver Todos los Productos' +
+                '</a>';
+
+            categories.forEach(function(cat) {
+                var subcategoriesHtml = cat.subcategories.map(function(sub) {
+                    return '<a href="' + escapeHTML(categoryHref(sub)) + '" onclick="toggleSidebarMenu()" class="block w-full text-left text-xs font-semibold ' + subClass + ' p-1.5 rounded transition">' +
+                            '• ' + escapeHTML(sub) +
+                        '</a>';
+                }).join('');
+
+                html += '<div class="space-y-1">' +
+                        '<a href="' + escapeHTML(categoryHref(cat.name)) + '" onclick="toggleSidebarMenu()" class="w-full text-left font-extrabold text-sm ' + catHeaderClass + ' p-2 rounded-lg flex items-center justify-between">' +
+                            '<span>' + escapeHTML(cat.name) + '</span>' +
+                            '<i class="fa-solid fa-chevron-right text-xs text-gray-400"></i>' +
+                        '</a>' +
+                        '<div class="pl-4 space-y-1 border-l-2 border-indigo-900/50 ml-2">' +
+                            subcategoriesHtml +
+                        '</div>' +
+                    '</div>';
+            });
+
+            container.innerHTML = html;
+        }
+
+        function renderCategoryFilters() {
+            var container = document.getElementById('category-filter-pills');
+            if (!container) return;
+
+            var items = ['ALL'].concat(categories.map(function(c) { return c.name; }));
+            container.innerHTML = items.map(function(cat) {
+                var activeClass = selectedCategoryFilter === cat ? 
+                    'bg-indigo-600 text-white shadow-sm' : 
+                    (currentTheme === 'dark' ? 'bg-gray-800 text-gray-300 hover:bg-gray-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200');
+                return '<a href="' + escapeHTML(cat === 'ALL' ? '#/catalogo' : categoryHref(cat)) + '" class="px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition ' + activeClass + '">' +
+                        (cat === 'ALL' ? 'Todos' : escapeHTML(cat)) +
+                    '</a>';
+            }).join('');
+        }
+
+        function updateCurrentDate() {
+            var dateDisplay = document.getElementById('current-date-display');
+            if (!dateDisplay) return;
+            var now = new Date();
+            var options = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
+            var formatted = now.toLocaleDateString('es-AR', options);
+            dateDisplay.innerText = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+        }
+
+        function showRates() {
+            var usdtEl = document.getElementById('usdt-rate');
+            var btcEl = document.getElementById('btc-rate');
+            if (usdtEl) usdtEl.innerText = '$' + usdtRateARS.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            if (btcEl) btcEl.innerText = btcRateUSD ? 'U$S ' + Math.round(btcRateUSD).toLocaleString('en-US') : '—';
+            if (usdtEl && rateInfo && rateInfo.updatedAt) usdtEl.title = (rateInfo.source || '') + ' · actualizado ' + new Date(rateInfo.updatedAt).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+            renderRateBossInfo();
+        }
+
+        // Cotización automática: Binance USDT (precio de compra) + recargo configurado en Modo Jefe.
+        async function fetchPrices() {
+            try {
+                var response = await fetch('/api/rates', { cache: 'no-store' });
+                var data = await response.json();
+                if (!response.ok || !(data.usdt > 0)) throw new Error('sin cotización');
+                var changed = data.usdt !== usdtRateARS;
+                rateInfo = data;
+                usdtRateARS = data.usdt;
+                if (data.btcUsd > 0) btcRateUSD = data.btcUsd;
+                showRates();
+                if (changed) { renderProducts(); renderMostViewed(); updateCartUI(); if (productModalId !== null) renderProductModal(); }
+            } catch (error) {
+                showRates();
+            }
+        }
+        setInterval(fetchPrices, 5 * 60 * 1000);
+
+        function renderRateBossInfo() {
+            var el = document.getElementById('rate-boss-info');
+            if (!el) return;
+            if (!rateInfo) { el.textContent = 'Cotización no disponible en este momento.'; return; }
+            el.innerHTML = 'Binance USDT ahora: <strong class="text-white">' + (rateInfo.usdtBinance ? '$' + rateInfo.usdtBinance.toLocaleString('es-AR', { minimumFractionDigits: 2 }) : '—') + '</strong>' +
+                ' · Recargo: <strong class="text-white">$' + Number(rateInfo.markup).toLocaleString('es-AR') + '</strong>' +
+                ' · Valor usado en la tienda: <strong class="text-green-400">$' + usdtRateARS.toLocaleString('es-AR', { minimumFractionDigits: 2 }) + '</strong>' +
+                (rateInfo.mode === 'manual' ? ' <span class="text-amber-300">(modo manual)</span>' : '');
+        }
+
+        function fillRateForm() {
+            var mode = document.getElementById('sRateMode');
+            if (!mode) return;
+            mode.value = settings.rateMode === 'manual' ? 'manual' : 'auto';
+            document.getElementById('sRateMarkup').value = typeof settings.rateMarkup === 'number' ? settings.rateMarkup : 5;
+            document.getElementById('sRateManual').value = settings.rateManual || '';
+        }
+
+        async function handleSaveRate(e) {
+            e.preventDefault();
+            if (!canEditCatalog()) return;
+            var mode = document.getElementById('sRateMode').value;
+            var markup = Number(document.getElementById('sRateMarkup').value);
+            var manualVal = document.getElementById('sRateManual').value;
+            var manual = manualVal ? Number(manualVal) : undefined;
+            if (!Number.isFinite(markup)) { alert('El recargo debe ser un número.'); return; }
+            if (mode === 'manual' && !(manual >= 1)) { alert('Ingresá el valor manual del dólar.'); return; }
+            var previous = catalogSnapshot();
+            settings = Object.assign({}, settings, { rateMode: mode, rateMarkup: markup });
+            if (manual >= 1) settings.rateManual = manual; else delete settings.rateManual;
+            if (await persistCatalog(previous)) {
+                fillRateForm();
+                await fetchPrices();
+                alert('Cotización guardada. Valor actual en la tienda: $' + usdtRateARS.toLocaleString('es-AR', { minimumFractionDigits: 2 }));
+            }
+        }
+
+        function setCurrency(val) {
+            currentCurrency = val;
+            renderProducts();
+            renderMostViewed();
+            updateCartUI();
+        }
+
+        function formatPrice(amountUSD) {
+            if (currentCurrency === 'USDT') {
+                return '$ ' + amountUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+            var amountARS = amountUSD * usdtRateARS;
+            return '$ ' + amountARS.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        }
+
+        function showSection(sectionId) {
+            navigateTo(sectionId === 'boss' ? '#/jefe' : '#/');
+        }
+
+        function showSectionDOM(sectionId) {
+            var homeSection = document.getElementById('section-home');
+            var bossSection = document.getElementById('section-boss');
+
+            if (sectionId === 'boss') {
+                if (!isBossModeActive) {
+                    openBossModal();
+                    return;
+                }
+                if (homeSection) homeSection.classList.add('hidden');
+                if (bossSection) bossSection.classList.remove('hidden');
+            } else {
+                if (homeSection) homeSection.classList.remove('hidden');
+                if (bossSection) bossSection.classList.add('hidden');
+            }
+        }
+
+        function toggleSidebarMenu() {
+            var sidebar = document.getElementById('sidebar-menu');
+            var overlay = document.getElementById('sidebar-overlay');
+            if (!sidebar || !overlay) return;
+
+            if (sidebar.classList.contains('-translate-x-full')) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+
+        function syncSearchInputs(source) {
+            var mainSearch = document.getElementById('main-search-input');
+            var mobileSearch = document.getElementById('mobile-search-input');
+            var gbSelect = document.getElementById('gb-filter-select');
+            var mobileGb = document.getElementById('mobile-gb-filter');
+
+            if (source === 'mobile' && mainSearch && mobileSearch) {
+                mainSearch.value = mobileSearch.value;
+                if (gbSelect && mobileGb) gbSelect.value = mobileGb.value;
+            } else if (mainSearch && mobileSearch) {
+                mobileSearch.value = mainSearch.value;
+                if (gbSelect && mobileGb) mobileGb.value = gbSelect.value;
+            }
+            applyFilters();
+            renderSearchPreview(source === 'mobile' ? 'mobile' : 'main');
+        }
+
+        function filterCategory(cat) {
+            selectedCategoryFilter = cat;
+            renderCategoryFilters();
+            applyFilters();
+        }
+
+        function applyFilters() {
+            var searchVal = (document.getElementById('main-search-input')?.value || '').toLowerCase().trim();
+            var gbVal = document.getElementById('gb-filter-select')?.value || '';
+            var sortVal = document.getElementById('sort-select')?.value || 'featured';
+
+            var filtered = products.filter(function(p) {
+                var matchesSearch = productMatchesSearch(p, searchVal);
+                var matchesCat = (selectedCategoryFilter === 'ALL') || 
+                                 (p.category === selectedCategoryFilter) || 
+                                 (p.subcategory === selectedCategoryFilter);
+                var matchesGb = (!gbVal) || productCapacities(p).some(function(c) { return normalizeGb(c.gb) === normalizeGb(gbVal); });
+
+                return matchesSearch && matchesCat && matchesGb;
+            });
+
+            filtered.sort(function(a, b) {
+                var priceA = isWholesaleActive ? a.wholesalePrice : (a.isOffer && a.offerPrice > 0 ? a.offerPrice : a.price);
+                var priceB = isWholesaleActive ? b.wholesalePrice : (b.isOffer && b.offerPrice > 0 ? b.offerPrice : b.price);
+
+                if (sortVal === 'price-asc') {
+                    return priceA - priceB;
+                } else if (sortVal === 'price-desc') {
+                    return priceB - priceA;
+                } else if (sortVal === 'alpha') {
+                    return a.title.localeCompare(b.title);
+                } else {
+                    return (b.isTopViewed ? 1 : 0) - (a.isTopViewed ? 1 : 0);
+                }
+            });
+
+            renderProductsGrid(filtered);
+        }
+
+        function renderProducts() {
+            applyFilters();
+        }
+
+        function renderProductsGrid(items) {
+            var grid = document.getElementById('products-grid');
+            var countLabel = document.getElementById('product-count-label');
+            if (countLabel) countLabel.innerText = items.length + ' productos disponibles';
+
+            if (!grid) return;
+
+            if (items.length === 0) {
+                grid.innerHTML = '<div class="col-span-full text-center py-16 text-gray-400 font-medium bg-gray-900/40 rounded-3xl border border-gray-800">No se encontraron productos que coincidan con la búsqueda.</div>';
+                return;
+            }
+
+            grid.innerHTML = items.map(function(p) {
+                return createProductCardHTML(p);
+            }).join('');
+        }
+
+        function renderMostViewed() {
+            var grid = document.getElementById('most-viewed-grid');
+            if (!grid) return;
+
+            var topItems = products.filter(function(p) { return p.isTopViewed; });
+            grid.innerHTML = topItems.map(function(p) {
+                return createProductCardHTML(p);
+            }).join('');
+        }
+
+        function toggleCartDrawer(forceOpen) {
+            var drawer = document.getElementById('cart-drawer');
+            var overlay = document.getElementById('cart-drawer-overlay');
+            if (!drawer || !overlay) return;
+
+            if (forceOpen === true) {
+                drawer.classList.remove('translate-x-full');
+                overlay.classList.remove('hidden');
+            } else if (drawer.classList.contains('translate-x-full')) {
+                drawer.classList.remove('translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                drawer.classList.add('translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+
+        function addToCart(productId, gb, colorName, quantity) {
+            var prod = products.find(function(p) { return p.id === Number(productId); });
+            if (!prod) return;
+            if (productStock(prod) === 'out') { alert('Este producto está sin stock por el momento. Consultanos por WhatsApp.'); return; }
+            var caps = productCapacities(prod);
+            var cols = productColors(prod);
+            if (gb === undefined) gb = caps.length ? caps[0].gb : '';
+            if (colorName === undefined) colorName = cols.length ? cols[0].name : '';
+            quantity = Math.max(1, Math.floor(Number(quantity) || 1));
+
+            var existingItem = cart.find(function(item) { return item.product.id === prod.id && item.gb === gb && item.color === colorName; });
+            if (existingItem) {
+                existingItem.quantity += quantity;
+            } else {
+                cart.push({ product: prod, quantity: quantity, gb: gb, color: colorName });
+            }
+            updateCartUI();
+            toggleCartDrawer(true);
+        }
+
+        function removeFromCart(index) {
+            cart.splice(Number(index), 1);
+            updateCartUI();
+        }
+
+        function updateCartQuantity(index, delta) {
+            var item = cart[Number(index)];
+            if (item) {
+                item.quantity += delta;
+                if (item.quantity <= 0) {
+                    removeFromCart(index);
+                } else {
+                    updateCartUI();
+                }
+            }
+        }
+
+        function itemVariantLabel(item) {
+            return [item.gb, item.color].filter(Boolean).join(' • ');
+        }
+
+        function itemImage(item) {
+            var color = productColors(item.product).find(function(c) { return c.name === item.color; });
+            return (color && color.image) || item.product.image;
+        }
+
+        function updateCartUI() {
+            var container = document.getElementById('cart-items-container');
+            var subtotalEl = document.getElementById('cart-subtotal');
+            var totalEl = document.getElementById('cart-total');
+            var badgeEl = document.getElementById('cart-count-badge');
+            var discountRow = document.getElementById('cart-discount-row');
+            var volBadge = document.getElementById('volume-discount-badge');
+
+            var totalCount = cart.reduce(function(acc, i) { return acc + i.quantity; }, 0);
+            if (badgeEl) badgeEl.innerText = totalCount;
+
+            if (!container) return;
+
+            if (cart.length === 0) {
+                container.innerHTML = '<div class="text-center py-8 text-gray-400 font-medium">El carrito está vacío.</div>';
+                if (subtotalEl) subtotalEl.innerText = formatPrice(0);
+                if (totalEl) totalEl.innerText = formatPrice(0);
+                if (discountRow) discountRow.classList.add('hidden');
+                if (volBadge) volBadge.innerText = '0% OFF';
+                return;
+            }
+
+            var categoryUnitsCount = {};
+            if (isWholesaleActive) {
+                cart.forEach(function(item) {
+                    var cat = item.product.category || 'General';
+                    categoryUnitsCount[cat] = (categoryUnitsCount[cat] || 0) + item.quantity;
+                });
+            }
+
+            var subtotalARS = 0;
+            var totalWholesaleDiscountARS = 0;
+            var itemCardBg = currentTheme === 'dark' ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-100 border-gray-200 text-gray-900';
+
+            container.innerHTML = cart.map(function(item, index) {
+                var p = item.product;
+                var variantLabel = itemVariantLabel(item);
+                var baseUnitPrice = itemBasePrice(item);
+                
+                var unitPrice = baseUnitPrice;
+                var itemTierDiscountPct = 0;
+
+                if (isWholesaleActive && p.wholesaleTiers) {
+                    var catQty = categoryUnitsCount[p.category || 'General'] || item.quantity;
+                    var effectiveQtyForTier = Math.max(item.quantity, catQty);
+
+                    if (effectiveQtyForTier >= 20 && p.wholesaleTiers.t3) {
+                        itemTierDiscountPct = p.wholesaleTiers.t3;
+                    } else if (effectiveQtyForTier >= 10 && p.wholesaleTiers.t2) {
+                        itemTierDiscountPct = p.wholesaleTiers.t2;
+                    } else if (effectiveQtyForTier >= 5 && p.wholesaleTiers.t1) {
+                        itemTierDiscountPct = p.wholesaleTiers.t1;
+                    }
+
+                    if (itemTierDiscountPct > 0) {
+                        unitPrice = baseUnitPrice * (1 - (itemTierDiscountPct / 100));
+                    }
+                }
+
+                var itemTotal = unitPrice * item.quantity;
+                subtotalARS += itemTotal;
+                
+                if (isWholesaleActive) {
+                    var retailOrBaseTotal = baseUnitPrice * item.quantity;
+                    totalWholesaleDiscountARS += (retailOrBaseTotal - itemTotal);
+                }
+
+                var wholesaleTag = isWholesaleActive ? '<span class="text-[10px] bg-emerald-900/80 text-emerald-300 font-bold px-1.5 py-0.5 rounded ml-1">Mayorista' + (itemTierDiscountPct > 0 ? ' (-'+itemTierDiscountPct+'% acum.)' : '') + '</span>' : '';
+                var offerTag = (p.isOffer && !isWholesaleActive) ? '<span class="text-[10px] bg-red-900/80 text-red-300 font-bold px-1.5 py-0.5 rounded ml-1">Oferta</span>' : '';
+                
+                var detailSavingsHtml = (isWholesaleActive && itemTierDiscountPct > 0) ? 
+                    '<div class="text-[10px] text-emerald-400 font-medium">Ahorro escalón: ' + itemTierDiscountPct + '% c/u</div>' : '';
+
+                return '<div class="' + itemCardBg + ' p-3 rounded-2xl border flex items-center justify-between gap-3">' +
+                        '<div class="flex items-center space-x-3 flex-1 min-w-0">' +
+                            '<a href="#/producto/' + p.id + '" onclick="toggleCartDrawer()" class="flex-shrink-0"><img src="' + escapeHTML(itemImage(item)) + '" alt="" class="w-12 h-12 object-contain bg-gray-950/40 p-1 rounded-xl"></a>' +
+                            '<div class="min-w-0 flex-1">' +
+                                '<h5 class="font-bold text-xs truncate">' + escapeHTML(p.title) + wholesaleTag + offerTag + '</h5>' +
+                                (variantLabel ? '<div class="text-[10px] text-gray-400 truncate">' + escapeHTML(variantLabel) + '</div>' : '') +
+                                '<div class="text-xs text-indigo-400 font-semibold flex items-center gap-2">' +
+                                    '<span>' + formatPrice(unitPrice) + ' x un.</span>' +
+                                    '<span class="text-gray-400 font-normal">Sub: ' + formatPrice(itemTotal) + '</span>' +
+                                '</div>' +
+                                detailSavingsHtml +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="flex items-center space-x-2 flex-shrink-0">' +
+                            '<div class="flex items-center space-x-1 bg-gray-900/60 border border-gray-700 rounded-lg px-1 py-0.5 text-xs">' +
+                                '<button onclick="updateCartQuantity(' + index + ', -1)" class="w-5 h-5 flex items-center justify-center font-bold text-gray-300 hover:text-white">-</button>' +
+                                '<span class="px-1.5 font-bold">' + item.quantity + '</span>' +
+                                '<button onclick="updateCartQuantity(' + index + ', 1)" class="w-5 h-5 flex items-center justify-center font-bold text-gray-300 hover:text-white">+</button>' +
+                            '</div>' +
+                            '<button onclick="removeFromCart(' + index + ')" class="text-red-400 hover:text-red-300 p-1 text-sm" title="Quitar">' +
+                                '<i class="fa-solid fa-trash-can"></i>' +
+                            '</button>' +
+                        '</div>' +
+                    '</div>';
+            }).join('');
+
+            var volumeDiscountPct = 0;
+            if (!isWholesaleActive) {
+                if (totalCount >= 20) volumeDiscountPct = 20;
+                else if (totalCount >= 10) volumeDiscountPct = 10;
+                else if (totalCount >= 5) volumeDiscountPct = 5;
+            }
+
+            var discountARS = (subtotalARS * volumeDiscountPct) / 100;
+            var finalTotalARS = subtotalARS - discountARS;
+
+            if (volBadge) volBadge.innerText = isWholesaleActive ? 'Acumulador por Categoría Activo' : (volumeDiscountPct + '% OFF');
+            if (subtotalEl) subtotalEl.innerText = formatPrice(subtotalARS);
+
+            updateShippingEstimate();
+        }
+
+        function updateShippingEstimate() {
+            var provinceSelect = document.getElementById('shipping-province');
+            var localityInput = document.getElementById('shipping-locality');
+            var noticeEl = document.getElementById('shipping-discount-notice');
+            var subtotalEl = document.getElementById('cart-subtotal');
+            var totalEl = document.getElementById('cart-total');
+            
+            if (!provinceSelect || !subtotalEl || !totalEl) return;
+
+            var province = provinceSelect.value;
+            var locality = (localityInput?.value || '').toLowerCase();
+            var subtotalVal = 0;
+
+            cart.forEach(function(item) {
+                var p = item.product;
+                var baseUnitPrice = itemBasePrice(item);
+                var unitPrice = baseUnitPrice;
+                if (isWholesaleActive && p.wholesaleTiers) {
+                    if (item.quantity >= 20 && p.wholesaleTiers.t3) unitPrice = baseUnitPrice * (1 - (p.wholesaleTiers.t3 / 100));
+                    else if (item.quantity >= 10 && p.wholesaleTiers.t2) unitPrice = baseUnitPrice * (1 - (p.wholesaleTiers.t2 / 100));
+                    else if (item.quantity >= 5 && p.wholesaleTiers.t1) unitPrice = baseUnitPrice * (1 - (p.wholesaleTiers.t1 / 100));
+                }
+                subtotalVal += unitPrice * item.quantity;
+            });
+
+            var totalCount = cart.reduce(function(acc, i) { return acc + i.quantity; }, 0);
+            var volumeDiscountPct = 0;
+            if (!isWholesaleActive) {
+                if (totalCount >= 20) volumeDiscountPct = 20;
+                else if (totalCount >= 10) volumeDiscountPct = 10;
+                else if (totalCount >= 5) volumeDiscountPct = 5;
+            }
+            var discountARS = (subtotalVal * volumeDiscountPct) / 100;
+            var finalTotal = subtotalVal - discountARS;
+
+            if (province === 'Formosa' || locality.includes('clorinda') || locality.includes('formosa')) {
+                if (noticeEl) {
+                    noticeEl.classList.remove('hidden');
+                    noticeEl.innerText = "✨ ¡Consultanos por descuentos especiales para envíos a Formosa o Clorinda!";
+                }
+            } else {
+                if (noticeEl) noticeEl.classList.add('hidden');
+            }
+
+            if (totalEl) totalEl.innerText = formatPrice(finalTotal);
+        }
+
+        function checkoutWhatsApp() {
+            if (cart.length === 0) {
+                alert('El carrito está vacío.');
+                return;
+            }
+
+            var province = document.getElementById('shipping-province')?.value || 'No especificada';
+            var locality = document.getElementById('shipping-locality')?.value || 'No especificada';
+
+            var message = "¡Hola Electrónica del Nordeste! Quisiera realizar la siguiente compra:\n\n";
+            var totalCount = cart.reduce(function(acc, i) { return acc + i.quantity; }, 0);
+            var subtotalARS = 0;
+
+            cart.forEach(function(item) {
+                var p = item.product;
+                var baseUnitPrice = itemBasePrice(item);
+                var unitPrice = baseUnitPrice;
+                if (isWholesaleActive && p.wholesaleTiers) {
+                    if (item.quantity >= 20 && p.wholesaleTiers.t3) unitPrice = baseUnitPrice * (1 - (p.wholesaleTiers.t3 / 100));
+                    else if (item.quantity >= 10 && p.wholesaleTiers.t2) unitPrice = baseUnitPrice * (1 - (p.wholesaleTiers.t2 / 100));
+                    else if (item.quantity >= 5 && p.wholesaleTiers.t1) unitPrice = baseUnitPrice * (1 - (p.wholesaleTiers.t1 / 100));
+                }
+                var sub = unitPrice * item.quantity;
+                subtotalARS += sub;
+                var variantLabel = itemVariantLabel(item);
+                message += "• " + item.quantity + "x " + p.title + (variantLabel ? " [" + variantLabel + "]" : "") + " (" + formatPrice(unitPrice) + " c/u) = " + formatPrice(sub) + "\n";
+            });
+
+            var volumeDiscountPct = 0;
+            if (!isWholesaleActive) {
+                if (totalCount >= 20) volumeDiscountPct = 20;
+                else if (totalCount >= 10) volumeDiscountPct = 10;
+                else if (totalCount >= 5) volumeDiscountPct = 5;
+            }
+
+            var discountARS = (subtotalARS * volumeDiscountPct) / 100;
+            var finalTotalARS = subtotalARS - discountARS;
+
+            message += "\n📍 *Destino de Envío:* " + locality + ", " + province + "\n";
+            if (province === 'Formosa' || locality.toLowerCase().includes('clorinda') || locality.toLowerCase().includes('formosa')) {
+                message += "💬 *Nota:* Consultar descuento especial para Formosa/Clorinda.\n";
+            }
+            message += "📦 *Transporte Preferido:* Andreani / OCA / Vía Cargo / Correo Argentino / Integral Pack\n";
+            if (isWholesaleActive) message += "*Modo Mayorista con Escalones Aplicado*\n";
+            if (volumeDiscountPct > 0) message += "*Descuento por Volumen (" + volumeDiscountPct + "%): -" + formatPrice(discountARS) + "*\n";
+            message += "\n*Total Estimado: " + formatPrice(finalTotalARS) + "*\n\n¿Me confirman disponibilidad y coordinamos el descuento y envío?";
+
+            var phone = whatsappNumber();
+            var url = "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
+            window.open(url, '_blank');
+        }
+
+        async function handleSaveProduct(e) {
+            e.preventDefault();
+            if (!canEditCatalog()) return;
+            var previous = catalogSnapshot();
+            var pId = document.getElementById('pId').value;
+            var title = document.getElementById('pTitle').value;
+            var category = document.getElementById('pCat').value;
+            var subcategory = document.getElementById('pSubcat').value;
+            var brand = document.getElementById('pBrand').value;
+            var capacities = readCapacityRows();
+            var colors = readColorRows();
+            if (!capacities || !colors) return;
+            var gb = capacities.length ? capacities[0].gb : '';
+            var description = document.getElementById('pDesc').value.trim();
+            var isTopViewed = document.getElementById('pIsTopViewed').checked;
+            var price = Number(document.getElementById('pPrice').value);
+            var offerPriceVal = document.getElementById('pOfferPrice').value;
+            var offerPrice = offerPriceVal ? Number(offerPriceVal) : (price * 0.9);
+            var wholesalePrice = Number(document.getElementById('pWholesale').value);
+            var t1 = Number(document.getElementById('pWholesaleTier1').value) || 3;
+            var t2 = Number(document.getElementById('pWholesaleTier2').value) || 6;
+            var t3 = Number(document.getElementById('pWholesaleTier3').value) || 10;
+            var image = document.getElementById('pImage').value.trim() || 'https://placehold.co/400x400/1e1b4b/ffffff?text=Producto';
+            if (!isImageRef(image)) { alert('La foto principal debe ser una foto subida o un enlace que empiece con https://'); return; }
+            var isOffer = document.getElementById('pIsOffer').checked;
+            var stock = document.getElementById('pStock').value;
+            var hidden = document.getElementById('pHidden').checked;
+            var images = galleryImages.slice(0, 12);
+
+            if (pId) {
+                var existing = products.find(function(p) { return p.id === Number(pId); });
+                if (existing) {
+                    existing.title = title;
+                    existing.category = category;
+                    existing.subcategory = subcategory;
+                    existing.brand = brand;
+                    existing.gb = gb;
+                    existing.price = price;
+                    existing.offerPrice = offerPrice;
+                    existing.wholesalePrice = wholesalePrice;
+                    existing.wholesaleTiers = { t1: t1, t2: t2, t3: t3 };
+                    existing.image = image;
+                    existing.isOffer = isOffer;
+                    existing.isTopViewed = isTopViewed;
+                    existing.description = description;
+                    existing.capacities = capacities;
+                    existing.colors = colors;
+                    existing.stock = stock;
+                    existing.hidden = hidden;
+                    existing.images = images;
+                }
+            } else {
+                var newId = products.length ? Math.max.apply(null, products.map(function(p) { return p.id; })) + 1 : 1;
+                products.push({
+                    id: newId,
+                    title: title,
+                    category: category,
+                    subcategory: subcategory,
+                    brand: brand,
+                    gb: gb,
+                    price: price,
+                    wholesalePrice: wholesalePrice,
+                    wholesaleTiers: { t1: t1, t2: t2, t3: t3 },
+                    offerPrice: isOffer ? offerPrice : 0,
+                    isOffer: isOffer,
+                    isTopViewed: isTopViewed,
+                    image: image,
+                    description: description,
+                    capacities: capacities,
+                    colors: colors,
+                    stock: stock,
+                    hidden: hidden,
+                    images: images
+                });
+            }
+
+            if (await persistCatalog(previous)) {
+                resetBossForm();
+                alert('Producto guardado correctamente en USD.');
+            }
+        }
+
+        function editProductInBoss(id) {
+            var p = products.find(function(item) { return item.id === Number(id); });
+            if (!p) return;
+
+            document.getElementById('pId').value = p.id;
+            document.getElementById('pTitle').value = p.title;
+            document.getElementById('pCat').value = p.category;
+            document.getElementById('pSubcat').value = p.subcategory || '';
+            document.getElementById('pBrand').value = p.brand;
+            document.getElementById('pDesc').value = p.description || '';
+            document.getElementById('pIsTopViewed').checked = !!p.isTopViewed;
+            document.getElementById('pCapacities').innerHTML = '';
+            document.getElementById('pColors').innerHTML = '';
+            productCapacities(p).forEach(function(c) { addCapacityRow(c.gb, c.extra); });
+            productColors(p).forEach(function(c) { addColorRow(c.name, c.hex, c.image); });
+            document.getElementById('pPrice').value = p.price;
+            document.getElementById('pOfferPrice').value = p.offerPrice || '';
+            document.getElementById('pWholesale').value = p.wholesalePrice;
+            
+            if (p.wholesaleTiers) {
+                document.getElementById('pWholesaleTier1').value = p.wholesaleTiers.t1 || '';
+                document.getElementById('pWholesaleTier2').value = p.wholesaleTiers.t2 || '';
+                document.getElementById('pWholesaleTier3').value = p.wholesaleTiers.t3 || '';
+            } else {
+                document.getElementById('pWholesaleTier1').value = 3;
+                document.getElementById('pWholesaleTier2').value = 6;
+                document.getElementById('pWholesaleTier3').value = 10;
+            }
+
+            document.getElementById('pImage').value = p.image;
+            updateImagePreview();
+            document.getElementById('pIsOffer').checked = !!p.isOffer;
+            document.getElementById('pStock').value = productStock(p);
+            document.getElementById('pHidden').checked = !!p.hidden;
+            galleryImages = Array.isArray(p.images) ? p.images.slice() : [];
+            renderGallery();
+            var bossTitle = document.getElementById('boss-form-title');
+            if (bossTitle) bossTitle.innerText = "Editar Producto #" + p.id;
+
+            showSection('boss');
+            setTimeout(function() {
+                var form = document.getElementById('boss-form-container');
+                if (form) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 50);
+        }
+
+        async function deleteProductInBoss(id) {
+            if (!canEditCatalog()) return;
+            if (confirm('¿Estás seguro de que deseas eliminar este producto?')) {
+                var previous = catalogSnapshot();
+                products = products.filter(function(p) { return p.id !== Number(id); });
+                await persistCatalog(previous);
+            }
+        }
+
+        function resetBossForm() {
+            var form = document.getElementById('bossProductForm');
+            if (form) form.reset();
+            var pId = document.getElementById('pId');
+            if (pId) pId.value = '';
+            document.getElementById('pCapacities').innerHTML = '';
+            document.getElementById('pColors').innerHTML = '';
+            galleryImages = [];
+            renderGallery();
+            updateImagePreview();
+            var bossTitle = document.getElementById('boss-form-title');
+            if (bossTitle) bossTitle.innerText = "Agregar Nuevo Producto";
+        }
+
+        function openWholesaleModal() {
+            if (isWholesaleActive) {
+                document.getElementById('wholesale-session-controls').classList.remove('hidden');
+            }
+            var modal = document.getElementById('wholesale-modal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeWholesaleModal() {
+            var modal = document.getElementById('wholesale-modal');
+            if (modal) modal.classList.add('hidden');
+            var passInput = document.getElementById('wholesale-pass-input');
+            if (passInput) passInput.value = '';
+        }
+
+        function openBossModal() {
+            if (isBossModeActive) {
+                showSection('boss');
+                return;
+            }
+            var modal = document.getElementById('boss-modal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeBossModal() {
+            var modal = document.getElementById('boss-modal');
+            if (modal) modal.classList.add('hidden');
+            var passInput = document.getElementById('boss-pass-input');
+            if (passInput) passInput.value = '';
+            if (!isBossModeActive && parseRoute().name === 'jefe') location.replace('#/');
+        }
+
+        async function handleBossLogin(e) {
+            e.preventDefault();
+            if (!catalogReady) { alert('Esperá a que cargue el catálogo guardado.'); return; }
+            bossPassword = document.getElementById('boss-pass-input').value;
+            try {
+                await catalogRequest('POST');
+                bossPassword = '';
+                isBossModeActive = true;
+                closeBossModal();
+                await loadCatalog();
+                renderBossCategorySelect();
+                renderBossCategoryManagementSelects();
+                showSection('boss');
+            } catch (error) {
+                bossPassword = '';
+                alert(error.message);
+            }
+        }
+
+        async function exitBossMode() {
+            if (catalogSaving) { alert('Esperá a que termine el guardado.'); return; }
+            try {
+                await catalogRequest('DELETE');
+            } catch (error) {
+                alert('No se pudo cerrar la sesión. Intentá nuevamente.');
+                return;
+            }
+            bossPassword = '';
+            isBossModeActive = false;
+            showSection('home');
+            await loadCatalog();
+        }
+
+        function renderBossCategorySelect() {
+            var select = document.getElementById('pCat');
+            if (!select) return;
+            select.innerHTML = categories.map(function(c) {
+                return '<option value="' + escapeHTML(c.name) + '">' + escapeHTML(c.name) + '</option>';
+            }).join('');
+        }
+
+        function renderBossCategoryManagementSelects() {
+            var targetSelect = document.getElementById('target-cat-select');
+            if (!targetSelect) return;
+            targetSelect.innerHTML = categories.map(function(c) {
+                return '<option value="' + escapeHTML(c.name) + '">' + escapeHTML(c.name) + '</option>';
+            }).join('');
+        }
+
+        async function handleAddNewCategory(e) {
+            e.preventDefault();
+            if (!canEditCatalog()) return;
+            var previous = catalogSnapshot();
+            var input = document.getElementById('new-cat-name');
+            var catName = input.value.trim();
+            if (!catName) return;
+
+            var exists = categories.some(function(c) { return c.name.toLowerCase() === catName.toLowerCase(); });
+            if (exists) {
+                alert('Esa categoría ya existe.');
+                return;
+            }
+
+            categories.push({ name: catName, subcategories: [] });
+            if (!await persistCatalog(previous)) return;
+            input.value = '';
+            renderSidebarCategories();
+            renderCategoryFilters();
+            renderBossCategorySelect();
+            renderBossCategoryManagementSelects();
+            alert('¡Categoría "' + catName + '" agregada con éxito!');
+        }
+
+        async function handleAddNewSubcategory(e) {
+            e.preventDefault();
+            if (!canEditCatalog()) return;
+            var previous = catalogSnapshot();
+            var catName = document.getElementById('target-cat-select').value;
+            var subInput = document.getElementById('new-subcat-name');
+            var subName = subInput.value.trim();
+            if (!subName || !catName) return;
+
+            var cat = categories.find(function(c) { return c.name === catName; });
+            if (cat) {
+                var exists = cat.subcategories.some(function(s) { return s.toLowerCase() === subName.toLowerCase(); });
+                if (exists) {
+                    alert('Esa subcategoría ya existe en esta categoría.');
+                    return;
+                }
+                cat.subcategories.push(subName);
+                if (!await persistCatalog(previous)) return;
+                subInput.value = '';
+                renderSidebarCategories();
+                renderCategoryFilters();
+                alert('¡Subcategoría "' + subName + '" agregada a ' + catName + '!');
+            }
+        }
+
+        async function restoreBossSession() {
+            try {
+                var response = await fetch('/api/catalog?session', { credentials: 'same-origin', cache: 'no-store' });
+                if (!response.ok) return;
+                var session = await response.json();
+                if (session.authenticated) {
+                    isBossModeActive = true;
+                    if (!location.hash || location.hash === '#' || location.hash === '#/') history.replaceState(null, '', '#/jefe');
+                    refreshCatalog();
+                }
+            } catch (error) {
+                // A temporary connection failure must not erase the saved session.
+            }
+        }
+
+        window.onload = async function() {
+            updateCurrentDate();
+            fetchPrices();
+            applyTheme();
+            renderBossCategorySelect();
+            renderBossCategoryManagementSelects();
+            try { checkSavedWholesaleSession(); } catch (error) { /* Storage may be unavailable. */ }
+            renderSocialLinks();
+            var initialRoute = parseRoute().name;
+            if (initialRoute !== 'jefe') applyRoute();
+            await Promise.all([loadCatalog(), restoreBossSession()]);
+            applyRoute({ initial: initialRoute !== 'jefe' });
+        };
+
+        function switchWholesaleTab(tab) {
+            var loginForm = document.getElementById('wholesale-login-form');
+            var registerForm = document.getElementById('wholesale-register-form');
+            var btnLogin = document.getElementById('tab-login-btn');
+            var btnRegister = document.getElementById('tab-register-btn');
+
+            if (tab === 'login') {
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+                btnLogin.className = "flex-1 py-2 text-center text-emerald-400 border-b-2 border-emerald-500";
+                btnRegister.className = "flex-1 py-2 text-center text-gray-400";
+            } else {
+                loginForm.classList.add('hidden');
+                registerForm.classList.remove('hidden');
+                btnLogin.className = "flex-1 py-2 text-center text-gray-400";
+                btnRegister.className = "flex-1 py-2 text-center text-emerald-400 border-b-2 border-emerald-500";
+            }
+        }
+
+        function exitWholesaleMode() {
+            try { localStorage.removeItem('end_wholesale_user'); } catch (error) {
+                alert('No se pudo cerrar la sesión en este navegador.');
+                return;
+            }
+            isWholesaleActive = false;
+            document.getElementById('wholesale-session-controls').classList.add('hidden');
+            document.getElementById('wholesale-btn-text').innerText = 'Modo Mayorista';
+            document.getElementById('wholesale-btn-badge').className = 'flex items-center space-x-1.5 bg-emerald-900/60 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/60 px-3 py-1.5 rounded-xl font-bold text-xs transition shadow-sm';
+            closeWholesaleModal();
+            refreshCatalog();
+        }
+
+        function checkSavedWholesaleSession() {
+            var savedUser = localStorage.getItem('end_wholesale_user');
+            if (savedUser) {
+                isWholesaleActive = true;
+                var btn = document.getElementById('wholesale-btn-badge');
+                var btnText = document.getElementById('wholesale-btn-text');
+                if (btn) {
+                    btn.className = "flex items-center space-x-1.5 bg-emerald-600 text-white border border-emerald-500 px-3 py-1.5 rounded-xl font-bold text-xs shadow transition";
+                    if(btnText) btnText.innerText = "Mayorista (" + savedUser + ")";
+                }
+                renderProducts();
+                renderMostViewed();
+                updateCartUI();
+            }
+        }
+
+        function handleWholesaleRegister(e) {
+            e.preventDefault();
+            var username = document.getElementById('wholesale-reg-user').value.trim();
+            var pass = document.getElementById('wholesale-reg-pass').value.trim();
+
+            if (!username || !pass) return;
+
+            if (pass !== 'MAYORISTAEN2027') {
+                alert('❌ Contraseña mayorista incorrecta.');
+                return;
+            }
+
+            var registeredUsers = JSON.parse(localStorage.getItem('end_registered_nicknames') || '[]');
+            var exists = registeredUsers.some(function(u) { return u.toLowerCase() === username.toLowerCase(); });
+
+            if (exists) {
+                alert('⚠️ Ese nickname ya está registrado y reservado por otro cliente. Utiliza la pestaña de Iniciar Sesión.');
+                return;
+            }
+
+            registeredUsers.push(username);
+            localStorage.setItem('end_registered_nicknames', JSON.stringify(registeredUsers));
+            localStorage.setItem('end_wholesale_user', username);
+
+            isWholesaleActive = true;
+            closeWholesaleModal();
+
+            var btn = document.getElementById('wholesale-btn-badge');
+            var btnText = document.getElementById('wholesale-btn-text');
+            if (btn) {
+                btn.className = "flex items-center space-x-1.5 bg-emerald-600 text-white border border-emerald-500 px-3 py-1.5 rounded-xl font-bold text-xs shadow transition";
+                if(btnText) btnText.innerText = "Mayorista (" + username + ")";
+            }
+
+            renderProducts();
+            renderMostViewed();
+            updateCartUI();
+            alert('¡Nickname "' + username + '" reservado y registrado con éxito! Modo Mayorista activado.');
+        }
+
+        function handleWholesaleLogin(e) {
+            e.preventDefault();
+            var username = document.getElementById('wholesale-login-user').value.trim();
+            var pass = document.getElementById('wholesale-pass-input').value.trim();
+
+            var registeredUsers = JSON.parse(localStorage.getItem('end_registered_nicknames') || '[]');
+            var isUserRegistered = registeredUsers.some(function(u) { return u.toLowerCase() === username.toLowerCase(); });
+
+            if (isUserRegistered && pass === 'MAYORISTAEN2027') {
+                isWholesaleActive = true;
+                localStorage.setItem('end_wholesale_user', username);
+
+                closeWholesaleModal();
+                var btn = document.getElementById('wholesale-btn-badge');
+                var btnText = document.getElementById('wholesale-btn-text');
+                if (btn) {
+                    btn.className = "flex items-center space-x-1.5 bg-emerald-600 text-white border border-emerald-500 px-3 py-1.5 rounded-xl font-bold text-xs shadow transition";
+                    if(btnText) btnText.innerText = "Mayorista (" + username + ")";
+                }
+                renderProducts();
+                renderMostViewed();
+                updateCartUI();
+                alert('¡Bienvenido de nuevo, ' + username + '! Modo Mayorista activado.');
+            } else if (!isUserRegistered) {
+                alert('⚠️ El nickname ingresado no está registrado. Regístrate primero.');
+            } else {
+                alert('❌ Contraseña mayorista incorrecta.');
+            }
+        }
+    </script>
+</body>
+</html>

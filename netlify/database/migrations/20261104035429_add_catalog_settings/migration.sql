@@ -1,0 +1,1 @@
+ALTER TABLE "catalog" ADD COLUMN "settings" jsonb DEFAULT '{}' NOT NULL;
