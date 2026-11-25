@@ -437,19 +437,21 @@
                             <label for="pWholesaleTierMode" class="block text-xs font-bold text-emerald-400">Escalones Mayoristas (descuento por unidad)</label>
                             <select id="pWholesaleTierMode" onchange="updateTierModeHint()" class="border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-[11px] font-bold"><option value="pct">En %</option><option value="usd">En U$S</option></select>
                         </div>
-                        <div class="grid grid-cols-3 gap-1.5">
-                            <div>
-                                <span class="text-[10px] text-gray-400">5+ u.</span>
-                                <input type="number" step="0.01" min="0" id="pWholesaleTier1" placeholder="Ej: 3" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs" title="Descuento extra a partir de 5 unidades">
-                            </div>
-                            <div>
-                                <span class="text-[10px] text-gray-400">10+ u.</span>
-                                <input type="number" step="0.01" min="0" id="pWholesaleTier2" placeholder="Ej: 6" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs" title="Descuento extra a partir de 10 unidades">
-                            </div>
-                            <div>
-                                <span class="text-[10px] text-gray-400">20+ u.</span>
-                                <input type="number" step="0.01" min="0" id="pWholesaleTier3" placeholder="Ej: 10" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs" title="Descuento extra a partir de 20 unidades">
-                            </div>
+                        <div class="grid grid-cols-[auto_1fr_1fr] gap-x-2 gap-y-1.5 items-center text-[10px] text-gray-400">
+                            <span></span><span class="font-bold">Desde (unidades)</span><span class="font-bold" id="pTierValueHead">Descuento (%)</span>
+                            <span class="font-bold text-emerald-300">Escalón 1</span>
+                            <input type="number" step="1" min="1" max="100000" id="pWholesaleTierQty1" placeholder="Ej: 5" aria-label="Escalón 1: desde cuántas unidades" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs">
+                            <input type="number" step="0.01" min="0" id="pWholesaleTier1" placeholder="Ej: 3" aria-label="Escalón 1: descuento" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs">
+                            <span class="font-bold text-emerald-300">Escalón 2</span>
+                            <input type="number" step="1" min="1" max="100000" id="pWholesaleTierQty2" placeholder="Ej: 10" aria-label="Escalón 2: desde cuántas unidades" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs">
+                            <input type="number" step="0.01" min="0" id="pWholesaleTier2" placeholder="Ej: 6" aria-label="Escalón 2: descuento" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs">
+                            <span class="font-bold text-emerald-300">Escalón 3</span>
+                            <input type="number" step="1" min="1" max="100000" id="pWholesaleTierQty3" placeholder="Ej: 20" aria-label="Escalón 3: desde cuántas unidades" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs">
+                            <input type="number" step="0.01" min="0" id="pWholesaleTier3" placeholder="Ej: 10" aria-label="Escalón 3: descuento" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs">
+                            <span class="font-bold text-emerald-300">Escalón 4</span>
+                            <input type="number" step="1" min="1" max="100000" id="pWholesaleTierQty4" placeholder="Ej: 50" aria-label="Escalón 4: desde cuántas unidades" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs">
+                            <input type="number" step="0.01" min="0" id="pWholesaleTier4" placeholder="Opcional" aria-label="Escalón 4: descuento" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs">
+                            <p class="col-span-3 text-[10px] text-gray-500">Dejá vacío un escalón para no usarlo. Las unidades se suman por categoría y solo lo ven los mayoristas.</p>
                         </div>
                     </div>
                     <div class="md:col-span-2">
@@ -563,10 +565,14 @@
         <div class="flex-1 flex flex-col justify-between p-4 overflow-hidden space-y-3">
             <div class="overflow-y-auto max-h-[45vh] space-y-2 pr-1" id="cart-items-container"></div>
 
-            <div id="volume-discount-banner" class="bg-amber-950/60 border border-amber-600/50 p-2.5 rounded-xl text-[11px] text-amber-200 flex items-center justify-between">
-                <span>🔥 <strong>Descuento por Cantidad:</strong> 5 u, 10 u, 20 u. </span>
-                <span id="volume-discount-badge" class="font-black bg-amber-500 text-gray-950 px-2 py-0.5 rounded-full text-[10px]">0% OFF</span>
+            <div id="volume-discount-banner" class="hidden bg-emerald-950/60 border border-emerald-600/50 p-2.5 rounded-xl text-[11px] text-emerald-200 flex items-center justify-between gap-2">
+                <span>🔥 <strong>Escalones mayoristas:</strong> las unidades se suman por categoría.</span>
+                <span id="volume-discount-badge" class="font-black bg-emerald-500 text-gray-950 px-2 py-0.5 rounded-full text-[10px] whitespace-nowrap">Activo</span>
             </div>
+            <a id="retail-wholesale-hint" target="_blank" rel="noopener" class="hidden bg-amber-950/60 border border-amber-600/50 hover:bg-amber-900/60 p-2.5 rounded-xl text-[11px] text-amber-200 font-bold flex items-center gap-2 transition">
+                <i class="fa-brands fa-whatsapp text-base text-emerald-400"></i>
+                <span>Consulta por WhatsApp si aplica precio mayorista</span>
+            </a>
 
             <div id="cart-summary-box" class="bg-gray-800 p-3 rounded-2xl border border-gray-700 space-y-2 flex-shrink-0 text-xs">
                 <div class="flex justify-between items-center text-gray-300 font-semibold">
@@ -1424,6 +1430,7 @@
                     '</select>' +
                     '<button type="button" onclick="toggleProductHidden(' + p.id + ')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ' + (p.hidden ? 'bg-emerald-700 hover:bg-emerald-600' : 'bg-gray-700 hover:bg-gray-600') + ' text-white"><i class="fa-solid ' + (p.hidden ? 'fa-eye' : 'fa-eye-slash') + '"></i> ' + (p.hidden ? 'Mostrar' : 'Ocultar') + '</button>' +
                     '<button type="button" onclick="editProductInBoss(' + p.id + ')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white"><i class="fa-solid fa-pen"></i> Editar</button>' +
+                    '<button type="button" onclick="duplicateProductInBoss(' + p.id + ')" title="Duplicar producto" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white"><i class="fa-solid fa-copy"></i> Duplicar</button>' +
                     '<button type="button" onclick="deleteProductInBoss(' + p.id + ')" aria-label="Eliminar" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-700 text-white"><i class="fa-solid fa-trash-can"></i></button>' +
                 '</div>';
             }).join('');
@@ -1658,6 +1665,9 @@
                     '</button>' +
                     '<button onclick="editProductInBoss(' + p.id + ')" class="bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold px-2 py-1 rounded-full shadow">' +
                         '<i class="fa-solid fa-pen"></i>' +
+                    '</button>' +
+                    '<button onclick="duplicateProductInBoss(' + p.id + ')" title="Duplicar" aria-label="Duplicar" class="bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold px-2 py-1 rounded-full shadow">' +
+                        '<i class="fa-solid fa-copy"></i>' +
                     '</button>' +
                 '</div>' : '';
 
@@ -2055,14 +2065,28 @@
             return counts;
         }
 
+        // Escalones mayoristas de un producto (hasta 4), ordenados por cantidad mínima.
+        var DEFAULT_TIER_QTY = [5, 10, 20, 50];
+        function productTiers(p) {
+            var t = p.wholesaleTiers || {};
+            var q = p.wholesaleTierQty || {};
+            var list = [];
+            for (var i = 1; i <= 4; i++) {
+                var value = Number(t['t' + i]) || 0;
+                var qty = Math.floor(Number(q['q' + i])) || DEFAULT_TIER_QTY[i - 1];
+                if (value > 0 && qty > 0) list.push({ qty: qty, value: value });
+            }
+            return list.sort(function(a, b) { return a.qty - b.qty; });
+        }
+
         // Precio unitario con el escalón mayorista aplicado (descuento en % o en U$S por unidad).
         function wholesaleTierPrice(item, counts) {
             var p = item.product;
             var base = itemBasePrice(item);
             if (!isWholesaleActive || !p.wholesaleTiers) return { unitPrice: base, label: '' };
             var qty = Math.max(item.quantity, (counts || {})[p.category || 'General'] || 0);
-            var t = p.wholesaleTiers;
-            var value = qty >= 20 && t.t3 ? t.t3 : qty >= 10 && t.t2 ? t.t2 : qty >= 5 && t.t1 ? t.t1 : 0;
+            var value = 0;
+            productTiers(p).forEach(function(t) { if (qty >= t.qty) value = t.value; });
             if (!value) return { unitPrice: base, label: '' };
             if (p.wholesaleTierMode === 'usd') return { unitPrice: Math.max(0, base - value), label: 'U$S ' + Number(value).toFixed(2) };
             return { unitPrice: base * (1 - value / 100), label: value + '%' };
@@ -2097,6 +2121,14 @@
 
             var totalCount = cart.reduce(function(acc, i) { return acc + i.quantity; }, 0);
             if (badgeEl) badgeEl.innerText = totalCount;
+            var volBanner = document.getElementById('volume-discount-banner');
+            if (volBanner) volBanner.classList.toggle('hidden', !isWholesaleActive || cart.length === 0);
+            var retailHint = document.getElementById('retail-wholesale-hint');
+            if (retailHint) {
+                var showHint = !isWholesaleActive && !isBossModeActive && totalCount > 3;
+                retailHint.classList.toggle('hidden', !showHint);
+                if (showHint) retailHint.href = 'https://wa.me/' + whatsappNumber() + '?text=' + encodeURIComponent('¡Hola Electrónica del Nordeste! Quiero llevar ' + totalCount + ' artículos, ¿aplica precio mayorista?');
+            }
 
             if (!container) return;
 
@@ -2105,7 +2137,6 @@
                 if (subtotalEl) subtotalEl.innerText = formatPrice(0);
                 if (totalEl) totalEl.innerText = formatPrice(0);
                 if (discountRow) discountRow.classList.add('hidden');
-                if (volBadge) volBadge.innerText = '0% OFF';
                 return;
             }
 
@@ -2170,17 +2201,12 @@
                     '</div>';
             }).join('');
 
+            // Los descuentos por cantidad son solo para mayoristas (escalones por producto).
             var volumeDiscountPct = 0;
-            if (!isWholesaleActive) {
-                if (totalCount >= 20) volumeDiscountPct = 20;
-                else if (totalCount >= 10) volumeDiscountPct = 10;
-                else if (totalCount >= 5) volumeDiscountPct = 5;
-            }
 
             var discountARS = (subtotalARS * volumeDiscountPct) / 100;
             var finalTotalARS = subtotalARS - discountARS;
 
-            if (volBadge) volBadge.innerText = isWholesaleActive ? 'Acumulador por Categoría Activo' : (volumeDiscountPct + '% OFF');
             if (subtotalEl) subtotalEl.innerText = formatPrice(subtotalARS);
 
             updateShippingEstimate();
@@ -2208,12 +2234,8 @@
             });
 
             var totalCount = cart.reduce(function(acc, i) { return acc + i.quantity; }, 0);
+            // Los descuentos por cantidad son solo para mayoristas (escalones por producto).
             var volumeDiscountPct = 0;
-            if (!isWholesaleActive) {
-                if (totalCount >= 20) volumeDiscountPct = 20;
-                else if (totalCount >= 10) volumeDiscountPct = 10;
-                else if (totalCount >= 5) volumeDiscountPct = 5;
-            }
             var discountARS = (subtotalVal * volumeDiscountPct) / 100;
             var finalTotal = subtotalVal - discountARS;
 
@@ -2253,12 +2275,8 @@
                 message += "• " + item.quantity + "x " + p.title + (variantLabel ? " [" + variantLabel + "]" : "") + " (" + formatPrice(unitPrice) + " c/u) = " + formatPrice(sub) + "\n";
             });
 
+            // Los descuentos por cantidad son solo para mayoristas (escalones por producto).
             var volumeDiscountPct = 0;
-            if (!isWholesaleActive) {
-                if (totalCount >= 20) volumeDiscountPct = 20;
-                else if (totalCount >= 10) volumeDiscountPct = 10;
-                else if (totalCount >= 5) volumeDiscountPct = 5;
-            }
 
             var discountARS = (subtotalARS * volumeDiscountPct) / 100;
             var finalTotalARS = subtotalARS - discountARS;
@@ -2326,11 +2344,13 @@
         }
         function updateTierModeHint() {
             var usd = document.getElementById('pWholesaleTierMode').value === 'usd';
-            [['pWholesaleTier1', 5], ['pWholesaleTier2', 10], ['pWholesaleTier3', 20]].forEach(function(t) {
-                var el = document.getElementById(t[0]);
-                el.title = 'Descuento por unidad ' + (usd ? 'en U$S' : 'en %') + ' a partir de ' + t[1] + ' unidades';
+            [1, 2, 3, 4].forEach(function(i) {
+                var el = document.getElementById('pWholesaleTier' + i);
+                el.title = 'Descuento por unidad ' + (usd ? 'en U$S' : 'en %');
                 el.max = usd ? '' : '100';
             });
+            var head = document.getElementById('pTierValueHead');
+            if (head) head.innerText = usd ? 'Descuento (U$S c/u)' : 'Descuento (%)';
         }
         // Edición rápida del costo desde la lista: recalcula los precios con la ganancia guardada.
         async function quickUpdateCost(id, value) {
@@ -2366,13 +2386,16 @@
             var offerPrice = offerPriceVal ? Number(offerPriceVal) : (price * 0.9);
             var wholesalePrice = Number(document.getElementById('pWholesale').value);
             var tierMode = document.getElementById('pWholesaleTierMode').value === 'usd' ? 'usd' : 'pct';
-            var tierDefaults = tierMode === 'usd' ? [0, 0, 0] : [3, 6, 10];
-            var tiers = ['pWholesaleTier1', 'pWholesaleTier2', 'pWholesaleTier3'].map(function(tid, i) {
-                var v = optionalNumber(tid);
-                return v === null ? tierDefaults[i] : v;
-            });
-            if (tierMode === 'pct' && tiers.some(function(v) { return v > 100; })) { alert('Los descuentos en porcentaje no pueden superar el 100%.'); return; }
-            var t1 = tiers[0], t2 = tiers[1], t3 = tiers[2];
+            var tierValues = [1, 2, 3, 4].map(function(i) { return optionalNumber('pWholesaleTier' + i) || 0; });
+            var tierQtys = [1, 2, 3, 4].map(function(i) { return optionalNumber('pWholesaleTierQty' + i); });
+            if (tierValues.some(function(v) { return v < 0; })) { alert('Los descuentos no pueden ser negativos.'); return; }
+            if (tierMode === 'pct' && tierValues.some(function(v) { return v > 100; })) { alert('Los descuentos en porcentaje no pueden superar el 100%.'); return; }
+            if (tierQtys.some(function(q) { return q !== null && !(Number.isInteger(q) && q >= 1 && q <= 100000); })) { alert('La cantidad de cada escalón debe ser un número entero de 1 en adelante.'); return; }
+            var tierQtyFinal = tierQtys.map(function(q, i) { return q === null ? DEFAULT_TIER_QTY[i] : q; });
+            var activeQtys = tierQtyFinal.filter(function(q, i) { return tierValues[i] > 0; });
+            if (new Set(activeQtys).size !== activeQtys.length) { alert('Dos escalones no pueden empezar en la misma cantidad de unidades.'); return; }
+            var wholesaleTiers = { t1: tierValues[0], t2: tierValues[1], t3: tierValues[2], t4: tierValues[3] };
+            var wholesaleTierQty = { q1: tierQtyFinal[0], q2: tierQtyFinal[1], q3: tierQtyFinal[2], q4: tierQtyFinal[3] };
             var cost = optionalNumber('pCost');
             var margin = optionalNumber('pMargin');
             var marginMode = document.getElementById('pMarginMode').value === 'pct' ? 'pct' : 'usd';
@@ -2380,6 +2403,8 @@
             var wholesaleMarginMode = document.getElementById('pWholesaleMarginMode').value === 'pct' ? 'pct' : 'usd';
             function applyCostFields(target) {
                 target.wholesaleTierMode = tierMode;
+                target.wholesaleTiers = wholesaleTiers;
+                target.wholesaleTierQty = wholesaleTierQty;
                 ['cost', 'margin', 'wholesaleMargin'].forEach(function(k) { delete target[k]; });
                 if (cost !== null) target.cost = cost;
                 if (margin !== null) { target.margin = margin; }
@@ -2406,7 +2431,6 @@
                     existing.price = price;
                     existing.offerPrice = offerPrice;
                     existing.wholesalePrice = wholesalePrice;
-                    existing.wholesaleTiers = { t1: t1, t2: t2, t3: t3 };
                     existing.image = image;
                     existing.isOffer = isOffer;
                     existing.isTopViewed = isTopViewed;
@@ -2429,7 +2453,6 @@
                     gb: gb,
                     price: price,
                     wholesalePrice: wholesalePrice,
-                    wholesaleTiers: { t1: t1, t2: t2, t3: t3 },
                     offerPrice: isOffer ? offerPrice : 0,
                     isOffer: isOffer,
                     isTopViewed: isTopViewed,
@@ -2468,15 +2491,12 @@
             document.getElementById('pOfferPrice').value = p.offerPrice || '';
             document.getElementById('pWholesale').value = p.wholesalePrice;
             
-            if (p.wholesaleTiers) {
-                document.getElementById('pWholesaleTier1').value = p.wholesaleTiers.t1 || '';
-                document.getElementById('pWholesaleTier2').value = p.wholesaleTiers.t2 || '';
-                document.getElementById('pWholesaleTier3').value = p.wholesaleTiers.t3 || '';
-            } else {
-                document.getElementById('pWholesaleTier1').value = 3;
-                document.getElementById('pWholesaleTier2').value = 6;
-                document.getElementById('pWholesaleTier3').value = 10;
-            }
+            var tierVals = p.wholesaleTiers || {};
+            var tierQty = p.wholesaleTierQty || {};
+            [1, 2, 3, 4].forEach(function(i) {
+                document.getElementById('pWholesaleTier' + i).value = tierVals['t' + i] || '';
+                document.getElementById('pWholesaleTierQty' + i).value = tierQty['q' + i] || DEFAULT_TIER_QTY[i - 1];
+            });
             document.getElementById('pWholesaleTierMode').value = p.wholesaleTierMode === 'usd' ? 'usd' : 'pct';
             updateTierModeHint();
             document.getElementById('pCost').value = typeof p.cost === 'number' ? p.cost : '';
@@ -2503,6 +2523,24 @@
             }, 50);
         }
 
+        // Crea una copia del producto (oculta) para editarla sin afectar al original.
+        async function duplicateProductInBoss(id) {
+            if (!canEditCatalog()) return;
+            var p = products.find(function(item) { return item.id === Number(id); });
+            if (!p) return;
+            var previous = catalogSnapshot();
+            var copy = JSON.parse(JSON.stringify(p));
+            copy.id = Math.max.apply(null, products.map(function(item) { return item.id; })) + 1;
+            copy.title = (p.title + ' (copia)').slice(0, 300);
+            copy.hidden = true;
+            var index = products.indexOf(p);
+            products.splice(index + 1, 0, copy);
+            if (await persistCatalog(previous)) {
+                editProductInBoss(copy.id);
+                alert('Producto duplicado. La copia quedó oculta: editala y desmarcá "Ocultar de la tienda" cuando esté lista.');
+            }
+        }
+
         async function deleteProductInBoss(id) {
             if (!canEditCatalog()) return;
             if (confirm('¿Estás seguro de que deseas eliminar este producto?')) {
@@ -2524,6 +2562,7 @@
             updateImagePreview();
             var bossTitle = document.getElementById('boss-form-title');
             if (bossTitle) bossTitle.innerText = "Agregar Nuevo Producto";
+            [1, 2, 3, 4].forEach(function(i) { document.getElementById('pWholesaleTierQty' + i).value = DEFAULT_TIER_QTY[i - 1]; });
             updateTierModeHint();
             updateProfitSummary();
         }

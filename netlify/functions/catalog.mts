@@ -23,7 +23,11 @@ function validState(body: any) {
       ['price', 'wholesalePrice', 'offerPrice'].every(k => money(p[k])) &&
       typeof p.isOffer === 'boolean' && typeof p.isTopViewed === 'boolean' &&
       (p.wholesaleTierMode === undefined || p.wholesaleTierMode === 'pct' || p.wholesaleTierMode === 'usd') &&
-      ['t1', 't2', 't3'].every(k => money(p.wholesaleTiers?.[k]) && (p.wholesaleTierMode === 'usd' || p.wholesaleTiers[k] <= 100)) &&
+      ['t1', 't2', 't3', 't4'].every(k => (k === 't4' && p.wholesaleTiers?.[k] === undefined) ||
+        (money(p.wholesaleTiers?.[k]) && (p.wholesaleTierMode === 'usd' || p.wholesaleTiers[k] <= 100))) &&
+      (p.wholesaleTierQty === undefined || (p.wholesaleTierQty && typeof p.wholesaleTierQty === 'object' &&
+        ['q1', 'q2', 'q3', 'q4'].every(k => p.wholesaleTierQty[k] === undefined ||
+          (Number.isSafeInteger(p.wholesaleTierQty[k]) && p.wholesaleTierQty[k] >= 1 && p.wholesaleTierQty[k] <= 100000)))) &&
       ['cost', 'margin', 'wholesaleMargin'].every(k => p[k] === undefined || money(p[k])) &&
       ['marginMode', 'wholesaleMarginMode'].every(k => p[k] === undefined || p[k] === 'pct' || p[k] === 'usd') &&
       imageUrl(p.image) &&
@@ -61,7 +65,7 @@ function withoutCosts(products: Record<string, unknown>[]) {
 
 // Quita los precios mayoristas para quien no inició sesión como mayorista o jefe.
 function publicProducts(products: Record<string, unknown>[]) {
-  return products.map(({ wholesalePrice, wholesaleTiers, wholesaleTierMode, ...rest }) => rest);
+  return products.map(({ wholesalePrice, wholesaleTiers, wholesaleTierMode, wholesaleTierQty, ...rest }) => rest);
 }
 
 // Los productos ocultos desde el Modo Jefe solo los ve el jefe.
