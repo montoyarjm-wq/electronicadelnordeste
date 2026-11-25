@@ -11,6 +11,8 @@
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
+        .no-spin::-webkit-outer-spin-button, .no-spin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .no-spin { -moz-appearance: textfield; appearance: textfield; }
         body { font-family: 'Inter', sans-serif; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -391,9 +393,36 @@
                         <label class="block text-xs font-bold text-gray-300 mb-1">Marca</label>
                         <input type="text" id="pBrand" required class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm" placeholder="Ej: Samsung">
                     </div>
+                    <div class="md:col-span-2 rounded-2xl border border-sky-800/70 bg-sky-950/30 p-3 space-y-3">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <p class="text-xs font-extrabold text-sky-300 uppercase tracking-wider"><i class="fa-solid fa-lock"></i> Costo y ganancia (solo lo ve el jefe)</p>
+                            <p class="text-[10px] text-gray-400">Al cambiar el costo o la ganancia, los precios se recalculan solos.</p>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label for="pCost" class="block text-xs font-bold text-gray-300 mb-1">Costo (U$S)</label>
+                                <input type="number" step="0.01" min="0" id="pCost" oninput="recalcPricesFromCost()" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm" placeholder="Ej: 100">
+                            </div>
+                            <div>
+                                <label for="pMargin" class="block text-xs font-bold text-gray-300 mb-1">Ganancia minorista</label>
+                                <div class="flex gap-1.5">
+                                    <input type="number" step="0.01" min="0" id="pMargin" oninput="recalcPricesFromCost()" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm" placeholder="Ej: 15">
+                                    <select id="pMarginMode" onchange="recalcPricesFromCost()" aria-label="Tipo de ganancia minorista" class="border border-gray-700 bg-gray-800 text-white rounded-xl px-2 py-2 text-xs font-bold"><option value="usd">U$S</option><option value="pct">%</option></select>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="pWholesaleMargin" class="block text-xs font-bold text-gray-300 mb-1">Ganancia mayorista</label>
+                                <div class="flex gap-1.5">
+                                    <input type="number" step="0.01" min="0" id="pWholesaleMargin" oninput="recalcPricesFromCost()" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm" placeholder="Ej: 8">
+                                    <select id="pWholesaleMarginMode" onchange="recalcPricesFromCost()" aria-label="Tipo de ganancia mayorista" class="border border-gray-700 bg-gray-800 text-white rounded-xl px-2 py-2 text-xs font-bold"><option value="usd">U$S</option><option value="pct">%</option></select>
+                                </div>
+                            </div>
+                        </div>
+                        <p id="pProfitSummary" class="text-[11px] text-sky-200"></p>
+                    </div>
                     <div>
                         <label class="block text-xs font-bold text-gray-300 mb-1">Precio Minorista (U$S USD)</label>
-                        <input type="number" step="0.01" id="pPrice" required class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm" placeholder="Ej: 300">
+                        <input type="number" step="0.01" id="pPrice" required oninput="syncMarginFromPrice('retail')" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm" placeholder="Ej: 300">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-gray-300 mb-1">Precio de Oferta (U$S USD)</label>
@@ -401,22 +430,25 @@
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-gray-300 mb-1">Precio Mayorista Base (U$S USD)</label>
-                        <input type="number" step="0.01" id="pWholesale" required class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm" placeholder="Base mayorista en USD">
+                        <input type="number" step="0.01" id="pWholesale" required oninput="syncMarginFromPrice('wholesale')" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm" placeholder="Base mayorista en USD">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-emerald-400 mb-1">Escalones Mayoristas (% Descuento)</label>
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <label for="pWholesaleTierMode" class="block text-xs font-bold text-emerald-400">Escalones Mayoristas (descuento por unidad)</label>
+                            <select id="pWholesaleTierMode" onchange="updateTierModeHint()" class="border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-[11px] font-bold"><option value="pct">En %</option><option value="usd">En U$S</option></select>
+                        </div>
                         <div class="grid grid-cols-3 gap-1.5">
                             <div>
                                 <span class="text-[10px] text-gray-400">5+ u.</span>
-                                <input type="number" id="pWholesaleTier1" placeholder="Ej: 3" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs" title="Descuento extra a partir de 5 unidades">
+                                <input type="number" step="0.01" min="0" id="pWholesaleTier1" placeholder="Ej: 3" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs" title="Descuento extra a partir de 5 unidades">
                             </div>
                             <div>
                                 <span class="text-[10px] text-gray-400">10+ u.</span>
-                                <input type="number" id="pWholesaleTier2" placeholder="Ej: 6" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs" title="Descuento extra a partir de 10 unidades">
+                                <input type="number" step="0.01" min="0" id="pWholesaleTier2" placeholder="Ej: 6" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs" title="Descuento extra a partir de 10 unidades">
                             </div>
                             <div>
                                 <span class="text-[10px] text-gray-400">20+ u.</span>
-                                <input type="number" id="pWholesaleTier3" placeholder="Ej: 10" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs" title="Descuento extra a partir de 20 unidades">
+                                <input type="number" step="0.01" min="0" id="pWholesaleTier3" placeholder="Ej: 10" class="w-full border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1 text-xs" title="Descuento extra a partir de 20 unidades">
                             </div>
                         </div>
                     </div>
@@ -1097,7 +1129,7 @@
                             '<span class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Cantidad</span>' +
                             '<div class="flex items-center rounded-xl border ' + (dark ? 'border-gray-700 bg-gray-800' : 'border-gray-300 bg-gray-50') + '">' +
                                 '<button type="button" onclick="changeModalQty(-1)" aria-label="Restar" class="w-9 h-9 font-bold">-</button>' +
-                                '<span class="w-8 text-center font-bold">' + modalSelection.qty + '</span>' +
+                                '<input type="number" id="modal-qty-input" min="1" max="999" step="1" inputmode="numeric" value="' + modalSelection.qty + '" oninput="setModalQty(this.value)" onchange="setModalQty(this.value, true)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();addModalSelectionToCart();}" aria-label="Cantidad" class="no-spin w-16 h-9 text-center font-bold bg-transparent outline-none">' +
                                 '<button type="button" onclick="changeModalQty(1)" aria-label="Sumar" class="w-9 h-9 font-bold">+</button>' +
                             '</div>' +
                         '</div>' +
@@ -1142,9 +1174,19 @@
             renderProductModal();
         }
 
+        function setModalQty(value, normalize) {
+            var n = Math.floor(Number(value));
+            if (Number.isFinite(n) && n >= 1) modalSelection.qty = Math.min(999, n);
+            if (normalize) {
+                var input = document.getElementById('modal-qty-input');
+                if (input) input.value = modalSelection.qty;
+            }
+        }
+
         function addModalSelectionToCart() {
             var id = productModalId;
-            addToCart(id, modalSelection.gb, modalSelection.color, modalSelection.qty);
+            setModalQty(document.getElementById('modal-qty-input')?.value);
+            if (addToCart(id, modalSelection.gb, modalSelection.color, modalSelection.qty)) closeProductModal();
         }
 
         function setZoomOrigin(event) {
@@ -1372,8 +1414,11 @@
                     '<img src="' + escapeHTML(p.image) + '" alt="" class="w-12 h-12 object-contain rounded-lg bg-gray-950/60 flex-shrink-0">' +
                     '<div class="flex-1 min-w-[10rem]">' +
                         '<p class="text-sm font-bold text-white leading-tight">' + escapeHTML(p.title) + '</p>' +
-                        '<p class="text-[11px] text-gray-400">' + escapeHTML(p.brand || '') + ' · U$S ' + Number(p.price).toFixed(2) + (p.isOffer ? ' · <span class="text-amber-400">🔥 Oferta</span>' : '') + (p.hidden ? ' · <span class="text-gray-300">Oculto</span>' : '') + '</p>' +
+                        '<p class="text-[11px] text-gray-400">' + escapeHTML(p.brand || '') + ' · U$S ' + Number(p.price).toFixed(2) + (typeof p.cost === 'number' && p.cost > 0 ? ' · <span class="text-sky-300">Ganancia U$S ' + (p.price - p.cost).toFixed(2) + '</span>' : '') + (p.isOffer ? ' · <span class="text-amber-400">🔥 Oferta</span>' : '') + (p.hidden ? ' · <span class="text-gray-300">Oculto</span>' : '') + '</p>' +
                     '</div>' +
+                    '<label class="flex items-center gap-1 text-[11px] text-sky-300 font-bold" title="Costo interno: si el producto tiene ganancia cargada, los precios se recalculan">Costo' +
+                        '<input type="number" step="0.01" min="0" value="' + (typeof p.cost === 'number' ? p.cost : '') + '" placeholder="U$S" onchange="quickUpdateCost(' + p.id + ', this.value)" class="w-20 border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1.5 text-xs">' +
+                    '</label>' +
                     '<select onchange="setProductStock(' + p.id + ', this.value)" aria-label="Stock" class="border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1.5 text-xs ' + (stock === 'out' ? 'text-red-300' : stock === 'low' ? 'text-amber-300' : '') + '">' +
                         ['in', 'low', 'out'].map(function(k) { return '<option value="' + k + '"' + (k === stock ? ' selected' : '') + '>' + STOCK_LABELS[k] + '</option>'; }).join('') +
                     '</select>' +
@@ -1964,13 +2009,13 @@
 
         function addToCart(productId, gb, colorName, quantity) {
             var prod = products.find(function(p) { return p.id === Number(productId); });
-            if (!prod) return;
-            if (productStock(prod) === 'out') { alert('Este producto está sin stock por el momento. Consultanos por WhatsApp.'); return; }
+            if (!prod) return false;
+            if (productStock(prod) === 'out') { alert('Este producto está sin stock por el momento. Consultanos por WhatsApp.'); return false; }
             var caps = productCapacities(prod);
             var cols = productColors(prod);
             if (gb === undefined) gb = caps.length ? caps[0].gb : '';
             if (colorName === undefined) colorName = cols.length ? cols[0].name : '';
-            quantity = Math.max(1, Math.floor(Number(quantity) || 1));
+            quantity = Math.max(1, Math.min(999, Math.floor(Number(quantity) || 1)));
 
             var existingItem = cart.find(function(item) { return item.product.id === prod.id && item.gb === gb && item.color === colorName; });
             if (existingItem) {
@@ -1980,6 +2025,7 @@
             }
             updateCartUI();
             toggleCartDrawer(true);
+            return true;
         }
 
         function removeFromCart(index) {
@@ -1997,6 +2043,39 @@
                     updateCartUI();
                 }
             }
+        }
+
+        // Unidades por categoría: los escalones mayoristas se alcanzan sumando productos de la misma categoría.
+        function wholesaleCategoryCounts() {
+            var counts = {};
+            cart.forEach(function(item) {
+                var cat = item.product.category || 'General';
+                counts[cat] = (counts[cat] || 0) + item.quantity;
+            });
+            return counts;
+        }
+
+        // Precio unitario con el escalón mayorista aplicado (descuento en % o en U$S por unidad).
+        function wholesaleTierPrice(item, counts) {
+            var p = item.product;
+            var base = itemBasePrice(item);
+            if (!isWholesaleActive || !p.wholesaleTiers) return { unitPrice: base, label: '' };
+            var qty = Math.max(item.quantity, (counts || {})[p.category || 'General'] || 0);
+            var t = p.wholesaleTiers;
+            var value = qty >= 20 && t.t3 ? t.t3 : qty >= 10 && t.t2 ? t.t2 : qty >= 5 && t.t1 ? t.t1 : 0;
+            if (!value) return { unitPrice: base, label: '' };
+            if (p.wholesaleTierMode === 'usd') return { unitPrice: Math.max(0, base - value), label: 'U$S ' + Number(value).toFixed(2) };
+            return { unitPrice: base * (1 - value / 100), label: value + '%' };
+        }
+
+        function setCartQuantity(index, value) {
+            var item = cart[Number(index)];
+            if (!item) return;
+            var n = Math.floor(Number(value));
+            if (!Number.isFinite(n)) { updateCartUI(); return; }
+            if (n <= 0) { removeFromCart(index); return; }
+            item.quantity = Math.min(9999, n);
+            updateCartUI();
         }
 
         function itemVariantLabel(item) {
@@ -2047,25 +2126,9 @@
                 var variantLabel = itemVariantLabel(item);
                 var baseUnitPrice = itemBasePrice(item);
                 
-                var unitPrice = baseUnitPrice;
-                var itemTierDiscountPct = 0;
-
-                if (isWholesaleActive && p.wholesaleTiers) {
-                    var catQty = categoryUnitsCount[p.category || 'General'] || item.quantity;
-                    var effectiveQtyForTier = Math.max(item.quantity, catQty);
-
-                    if (effectiveQtyForTier >= 20 && p.wholesaleTiers.t3) {
-                        itemTierDiscountPct = p.wholesaleTiers.t3;
-                    } else if (effectiveQtyForTier >= 10 && p.wholesaleTiers.t2) {
-                        itemTierDiscountPct = p.wholesaleTiers.t2;
-                    } else if (effectiveQtyForTier >= 5 && p.wholesaleTiers.t1) {
-                        itemTierDiscountPct = p.wholesaleTiers.t1;
-                    }
-
-                    if (itemTierDiscountPct > 0) {
-                        unitPrice = baseUnitPrice * (1 - (itemTierDiscountPct / 100));
-                    }
-                }
+                var tier = wholesaleTierPrice(item, categoryUnitsCount);
+                var unitPrice = tier.unitPrice;
+                var tierLabel = tier.label;
 
                 var itemTotal = unitPrice * item.quantity;
                 subtotalARS += itemTotal;
@@ -2075,11 +2138,11 @@
                     totalWholesaleDiscountARS += (retailOrBaseTotal - itemTotal);
                 }
 
-                var wholesaleTag = isWholesaleActive ? '<span class="text-[10px] bg-emerald-900/80 text-emerald-300 font-bold px-1.5 py-0.5 rounded ml-1">Mayorista' + (itemTierDiscountPct > 0 ? ' (-'+itemTierDiscountPct+'% acum.)' : '') + '</span>' : '';
+                var wholesaleTag = isWholesaleActive ? '<span class="text-[10px] bg-emerald-900/80 text-emerald-300 font-bold px-1.5 py-0.5 rounded ml-1">Mayorista' + (tierLabel ? ' (-' + tierLabel + ' acum.)' : '') + '</span>' : '';
                 var offerTag = (p.isOffer && !isWholesaleActive) ? '<span class="text-[10px] bg-red-900/80 text-red-300 font-bold px-1.5 py-0.5 rounded ml-1">Oferta</span>' : '';
                 
-                var detailSavingsHtml = (isWholesaleActive && itemTierDiscountPct > 0) ? 
-                    '<div class="text-[10px] text-emerald-400 font-medium">Ahorro escalón: ' + itemTierDiscountPct + '% c/u</div>' : '';
+                var detailSavingsHtml = (isWholesaleActive && tierLabel) ?
+                    '<div class="text-[10px] text-emerald-400 font-medium">Ahorro escalón: ' + tierLabel + ' c/u</div>' : '';
 
                 return '<div class="' + itemCardBg + ' p-3 rounded-2xl border flex items-center justify-between gap-3">' +
                         '<div class="flex items-center space-x-3 flex-1 min-w-0">' +
@@ -2097,7 +2160,7 @@
                         '<div class="flex items-center space-x-2 flex-shrink-0">' +
                             '<div class="flex items-center space-x-1 bg-gray-900/60 border border-gray-700 rounded-lg px-1 py-0.5 text-xs">' +
                                 '<button onclick="updateCartQuantity(' + index + ', -1)" class="w-5 h-5 flex items-center justify-center font-bold text-gray-300 hover:text-white">-</button>' +
-                                '<span class="px-1.5 font-bold">' + item.quantity + '</span>' +
+                                '<input type="number" min="1" max="9999" step="1" inputmode="numeric" value="' + item.quantity + '" onchange="setCartQuantity(' + index + ', this.value)" onkeydown="if(event.key===\'Enter\'){this.blur();}" aria-label="Cantidad" class="no-spin w-12 text-center font-bold bg-transparent outline-none">' +
                                 '<button onclick="updateCartQuantity(' + index + ', 1)" class="w-5 h-5 flex items-center justify-center font-bold text-gray-300 hover:text-white">+</button>' +
                             '</div>' +
                             '<button onclick="removeFromCart(' + index + ')" class="text-red-400 hover:text-red-300 p-1 text-sm" title="Quitar">' +
@@ -2136,15 +2199,11 @@
             var locality = (localityInput?.value || '').toLowerCase();
             var subtotalVal = 0;
 
+            var tierCounts = wholesaleCategoryCounts();
             cart.forEach(function(item) {
                 var p = item.product;
                 var baseUnitPrice = itemBasePrice(item);
-                var unitPrice = baseUnitPrice;
-                if (isWholesaleActive && p.wholesaleTiers) {
-                    if (item.quantity >= 20 && p.wholesaleTiers.t3) unitPrice = baseUnitPrice * (1 - (p.wholesaleTiers.t3 / 100));
-                    else if (item.quantity >= 10 && p.wholesaleTiers.t2) unitPrice = baseUnitPrice * (1 - (p.wholesaleTiers.t2 / 100));
-                    else if (item.quantity >= 5 && p.wholesaleTiers.t1) unitPrice = baseUnitPrice * (1 - (p.wholesaleTiers.t1 / 100));
-                }
+                var unitPrice = wholesaleTierPrice(item, tierCounts).unitPrice;
                 subtotalVal += unitPrice * item.quantity;
             });
 
@@ -2183,15 +2242,11 @@
             var totalCount = cart.reduce(function(acc, i) { return acc + i.quantity; }, 0);
             var subtotalARS = 0;
 
+            var tierCounts = wholesaleCategoryCounts();
             cart.forEach(function(item) {
                 var p = item.product;
                 var baseUnitPrice = itemBasePrice(item);
-                var unitPrice = baseUnitPrice;
-                if (isWholesaleActive && p.wholesaleTiers) {
-                    if (item.quantity >= 20 && p.wholesaleTiers.t3) unitPrice = baseUnitPrice * (1 - (p.wholesaleTiers.t3 / 100));
-                    else if (item.quantity >= 10 && p.wholesaleTiers.t2) unitPrice = baseUnitPrice * (1 - (p.wholesaleTiers.t2 / 100));
-                    else if (item.quantity >= 5 && p.wholesaleTiers.t1) unitPrice = baseUnitPrice * (1 - (p.wholesaleTiers.t1 / 100));
-                }
+                var unitPrice = wholesaleTierPrice(item, tierCounts).unitPrice;
                 var sub = unitPrice * item.quantity;
                 subtotalARS += sub;
                 var variantLabel = itemVariantLabel(item);
@@ -2222,6 +2277,75 @@
             window.open(url, '_blank');
         }
 
+        // ===== Costo y ganancia (Modo Jefe) =====
+        function round2(n) { return Math.round(n * 100) / 100; }
+        function priceFromCost(cost, margin, mode) {
+            return round2(mode === 'pct' ? cost * (1 + margin / 100) : cost + margin);
+        }
+        function marginFromPrice(cost, price, mode) {
+            return round2(mode === 'pct' ? (price / cost - 1) * 100 : price - cost);
+        }
+        function optionalNumber(id) {
+            var raw = document.getElementById(id).value;
+            if (raw === '') return null;
+            var n = Number(raw);
+            return Number.isFinite(n) && n >= 0 ? n : null;
+        }
+        function profitText(label, cost, price) {
+            if (!(cost > 0) || !(price > 0)) return '';
+            var gain = price - cost;
+            return label + ': <b class="' + (gain < 0 ? 'text-red-400' : 'text-emerald-300') + '">U$S ' + gain.toFixed(2) + ' (' + (gain / cost * 100).toFixed(1) + '%)</b>';
+        }
+        function updateProfitSummary() {
+            var box = document.getElementById('pProfitSummary');
+            if (!box) return;
+            var cost = optionalNumber('pCost');
+            var parts = [profitText('Ganancia minorista', cost, optionalNumber('pPrice')), profitText('Ganancia mayorista', cost, optionalNumber('pWholesale'))].filter(Boolean);
+            box.innerHTML = parts.length ? parts.join(' · ') : 'Cargá el costo para ver la ganancia de cada precio.';
+        }
+        function recalcPricesFromCost() {
+            var cost = optionalNumber('pCost');
+            if (cost !== null) {
+                var m = optionalNumber('pMargin');
+                if (m !== null) document.getElementById('pPrice').value = priceFromCost(cost, m, document.getElementById('pMarginMode').value);
+                var wm = optionalNumber('pWholesaleMargin');
+                if (wm !== null) document.getElementById('pWholesale').value = priceFromCost(cost, wm, document.getElementById('pWholesaleMarginMode').value);
+            }
+            updateProfitSummary();
+        }
+        // Si se escribe el precio a mano, la ganancia se ajusta para que coincida con el costo.
+        function syncMarginFromPrice(kind) {
+            var cost = optionalNumber('pCost');
+            var price = optionalNumber(kind === 'retail' ? 'pPrice' : 'pWholesale');
+            if (cost > 0 && price !== null) {
+                var marginId = kind === 'retail' ? 'pMargin' : 'pWholesaleMargin';
+                var mode = document.getElementById(marginId + 'Mode').value;
+                document.getElementById(marginId).value = Math.max(0, marginFromPrice(cost, price, mode));
+            }
+            updateProfitSummary();
+        }
+        function updateTierModeHint() {
+            var usd = document.getElementById('pWholesaleTierMode').value === 'usd';
+            [['pWholesaleTier1', 5], ['pWholesaleTier2', 10], ['pWholesaleTier3', 20]].forEach(function(t) {
+                var el = document.getElementById(t[0]);
+                el.title = 'Descuento por unidad ' + (usd ? 'en U$S' : 'en %') + ' a partir de ' + t[1] + ' unidades';
+                el.max = usd ? '' : '100';
+            });
+        }
+        // Edición rápida del costo desde la lista: recalcula los precios con la ganancia guardada.
+        async function quickUpdateCost(id, value) {
+            if (!canEditCatalog()) { renderBossProductList(); return; }
+            var p = products.find(function(item) { return item.id === Number(id); });
+            if (!p) return;
+            var cost = value === '' ? null : Number(value);
+            if (cost !== null && !(Number.isFinite(cost) && cost >= 0)) { renderBossProductList(); return; }
+            var previous = catalogSnapshot();
+            if (cost === null) delete p.cost; else p.cost = round2(cost);
+            if (cost !== null && typeof p.margin === 'number') p.price = priceFromCost(cost, p.margin, p.marginMode);
+            if (cost !== null && typeof p.wholesaleMargin === 'number') p.wholesalePrice = priceFromCost(cost, p.wholesaleMargin, p.wholesaleMarginMode);
+            await persistCatalog(previous);
+        }
+
         async function handleSaveProduct(e) {
             e.preventDefault();
             if (!canEditCatalog()) return;
@@ -2241,9 +2365,29 @@
             var offerPriceVal = document.getElementById('pOfferPrice').value;
             var offerPrice = offerPriceVal ? Number(offerPriceVal) : (price * 0.9);
             var wholesalePrice = Number(document.getElementById('pWholesale').value);
-            var t1 = Number(document.getElementById('pWholesaleTier1').value) || 3;
-            var t2 = Number(document.getElementById('pWholesaleTier2').value) || 6;
-            var t3 = Number(document.getElementById('pWholesaleTier3').value) || 10;
+            var tierMode = document.getElementById('pWholesaleTierMode').value === 'usd' ? 'usd' : 'pct';
+            var tierDefaults = tierMode === 'usd' ? [0, 0, 0] : [3, 6, 10];
+            var tiers = ['pWholesaleTier1', 'pWholesaleTier2', 'pWholesaleTier3'].map(function(tid, i) {
+                var v = optionalNumber(tid);
+                return v === null ? tierDefaults[i] : v;
+            });
+            if (tierMode === 'pct' && tiers.some(function(v) { return v > 100; })) { alert('Los descuentos en porcentaje no pueden superar el 100%.'); return; }
+            var t1 = tiers[0], t2 = tiers[1], t3 = tiers[2];
+            var cost = optionalNumber('pCost');
+            var margin = optionalNumber('pMargin');
+            var marginMode = document.getElementById('pMarginMode').value === 'pct' ? 'pct' : 'usd';
+            var wholesaleMargin = optionalNumber('pWholesaleMargin');
+            var wholesaleMarginMode = document.getElementById('pWholesaleMarginMode').value === 'pct' ? 'pct' : 'usd';
+            function applyCostFields(target) {
+                target.wholesaleTierMode = tierMode;
+                ['cost', 'margin', 'wholesaleMargin'].forEach(function(k) { delete target[k]; });
+                if (cost !== null) target.cost = cost;
+                if (margin !== null) { target.margin = margin; }
+                if (wholesaleMargin !== null) { target.wholesaleMargin = wholesaleMargin; }
+                target.marginMode = marginMode;
+                target.wholesaleMarginMode = wholesaleMarginMode;
+                return target;
+            }
             var image = document.getElementById('pImage').value.trim() || 'https://placehold.co/400x400/1e1b4b/ffffff?text=Producto';
             if (!isImageRef(image)) { alert('La foto principal debe ser una foto subida o un enlace que empiece con https://'); return; }
             var isOffer = document.getElementById('pIsOffer').checked;
@@ -2272,10 +2416,11 @@
                     existing.stock = stock;
                     existing.hidden = hidden;
                     existing.images = images;
+                    applyCostFields(existing);
                 }
             } else {
                 var newId = products.length ? Math.max.apply(null, products.map(function(p) { return p.id; })) + 1 : 1;
-                products.push({
+                products.push(applyCostFields({
                     id: newId,
                     title: title,
                     category: category,
@@ -2295,7 +2440,7 @@
                     stock: stock,
                     hidden: hidden,
                     images: images
-                });
+                }));
             }
 
             if (await persistCatalog(previous)) {
@@ -2332,6 +2477,14 @@
                 document.getElementById('pWholesaleTier2').value = 6;
                 document.getElementById('pWholesaleTier3').value = 10;
             }
+            document.getElementById('pWholesaleTierMode').value = p.wholesaleTierMode === 'usd' ? 'usd' : 'pct';
+            updateTierModeHint();
+            document.getElementById('pCost').value = typeof p.cost === 'number' ? p.cost : '';
+            document.getElementById('pMargin').value = typeof p.margin === 'number' ? p.margin : '';
+            document.getElementById('pMarginMode').value = p.marginMode === 'pct' ? 'pct' : 'usd';
+            document.getElementById('pWholesaleMargin').value = typeof p.wholesaleMargin === 'number' ? p.wholesaleMargin : '';
+            document.getElementById('pWholesaleMarginMode').value = p.wholesaleMarginMode === 'pct' ? 'pct' : 'usd';
+            updateProfitSummary();
 
             document.getElementById('pImage').value = p.image;
             updateImagePreview();
@@ -2371,6 +2524,8 @@
             updateImagePreview();
             var bossTitle = document.getElementById('boss-form-title');
             if (bossTitle) bossTitle.innerText = "Agregar Nuevo Producto";
+            updateTierModeHint();
+            updateProfitSummary();
         }
 
         function openWholesaleModal() {
