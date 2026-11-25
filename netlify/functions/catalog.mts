@@ -22,7 +22,10 @@ function validState(body: any) {
       ['category', 'subcategory', 'brand', 'gb'].every(k => text(p[k] ?? '')) &&
       ['price', 'wholesalePrice', 'offerPrice'].every(k => money(p[k])) &&
       typeof p.isOffer === 'boolean' && typeof p.isTopViewed === 'boolean' &&
-      ['t1', 't2', 't3'].every(k => money(p.wholesaleTiers?.[k]) && p.wholesaleTiers[k] <= 100) &&
+      (p.wholesaleTierMode === undefined || p.wholesaleTierMode === 'pct' || p.wholesaleTierMode === 'usd') &&
+      ['t1', 't2', 't3'].every(k => money(p.wholesaleTiers?.[k]) && (p.wholesaleTierMode === 'usd' || p.wholesaleTiers[k] <= 100)) &&
+      ['cost', 'margin', 'wholesaleMargin'].every(k => p[k] === undefined || money(p[k])) &&
+      ['marginMode', 'wholesaleMarginMode'].every(k => p[k] === undefined || p[k] === 'pct' || p[k] === 'usd') &&
       imageUrl(p.image) &&
       (p.stock === undefined || ['in', 'low', 'out'].includes(p.stock)) &&
       (p.hidden === undefined || typeof p.hidden === 'boolean') &&
@@ -51,9 +54,14 @@ function validSettings(s: any) {
     num(s.rateManual, 1, 1e7) && num(s.rateMarkup, -1e6, 1e6);
 }
 
+// El costo y la ganancia son datos internos: solo los ve el jefe.
+function withoutCosts(products: Record<string, unknown>[]) {
+  return products.map(({ cost, margin, marginMode, wholesaleMargin, wholesaleMarginMode, ...rest }) => rest);
+}
+
 // Quita los precios mayoristas para quien no inició sesión como mayorista o jefe.
 function publicProducts(products: Record<string, unknown>[]) {
-  return products.map(({ wholesalePrice, wholesaleTiers, ...rest }) => rest);
+  return products.map(({ wholesalePrice, wholesaleTiers, wholesaleTierMode, ...rest }) => rest);
 }
 
 // Los productos ocultos desde el Modo Jefe solo los ve el jefe.
@@ -82,7 +90,7 @@ export default async (req: Request) => {
       const admin = await isAdmin(req);
       const wholesale = admin ? null : await wholesaleViewer(req);
       const viewer = { admin, wholesale: wholesale ? wholesale.nickname : null };
-      return reply({ ...state, products: admin ? state.products : wholesale ? visibleProducts(state.products) : publicProducts(visibleProducts(state.products)), viewer });
+      return reply({ ...state, products: admin ? state.products : wholesale ? withoutCosts(visibleProducts(state.products)) : publicProducts(withoutCosts(visibleProducts(state.products))), viewer });
     }
     const raw = await req.text();
     if (raw.length > 2_000_000) return reply({ error: 'El catálogo supera el tamaño permitido.' }, 413);
