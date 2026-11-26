@@ -744,6 +744,11 @@
         }
 
         function refreshCatalog() {
+            // El carrito apunta a los datos más recientes de cada producto (por ejemplo, al entrar como mayorista).
+            cart.forEach(function(item) {
+                var fresh = products.find(function(p) { return p.id === item.product.id; });
+                if (fresh) item.product = fresh;
+            });
             renderSocialLinks();
             renderBreadcrumb();
             if (productModalId !== null) renderProductModal();
@@ -766,6 +771,7 @@
                 settings = state.settings || {};
                 catalogRevision = state.revision;
                 catalogReady = true;
+                setWholesaleState(state.viewer && state.viewer.wholesale);
                 refreshCatalog();
                 fillSettingsForm();
                 fillRateForm();
@@ -830,8 +836,14 @@
             return String(value || '').replace(/\s+/g, '').toUpperCase();
         }
 
+        // Precios siempre numéricos: si falta un valor (por ejemplo el mayorista todavía no llegó
+        // del servidor) se usa el precio minorista en lugar de mostrar "NaN".
+        function money(v) { var n = Number(v); return Number.isFinite(n) ? n : 0; }
+        function retailPrice(p) { return money(p.price); }
+        function hasWholesalePrice(p) { return typeof p.wholesalePrice === 'number' && Number.isFinite(p.wholesalePrice) && p.wholesalePrice > 0; }
         function productBasePrice(p) {
-            return (isWholesaleActive && typeof p.wholesalePrice === "number") ? p.wholesalePrice : (p.isOffer && p.offerPrice > 0 ? p.offerPrice : p.price);
+            if (isWholesaleActive && hasWholesalePrice(p)) return p.wholesalePrice;
+            return (p.isOffer && money(p.offerPrice) > 0) ? money(p.offerPrice) : retailPrice(p);
         }
 
         function capacityExtra(p, gb) {
@@ -1068,7 +1080,7 @@
             var price = productBasePrice(p) + extra;
             var strike = '';
             if (!isWholesaleActive && p.isOffer && p.offerPrice > 0) strike = formatPrice(p.price + extra);
-            if (isWholesaleActive && p.price > p.wholesalePrice) strike = formatPrice(p.price + extra);
+            if (isWholesaleActive && hasWholesalePrice(p) && p.price > p.wholesalePrice) strike = formatPrice(p.price + extra);
             var chipBase = 'px-3.5 py-2 rounded-xl text-xs font-bold border transition ';
             var chipOff = dark ? 'border-gray-700 bg-gray-800 text-gray-200 hover:border-indigo-400' : 'border-gray-300 bg-gray-50 text-gray-700 hover:border-indigo-500';
             var chipOn = 'border-indigo-500 bg-indigo-600 text-white shadow';
@@ -1670,17 +1682,14 @@
         function createProductCardHTML(p) {
             p = Object.assign({}, p);
             ['title', 'image', 'brand', 'category', 'gb'].forEach(function(key) { p[key] = escapeHTML(p[key] || ''); });
-            var effPrice = p.price;
+            var effPrice = productBasePrice(p);
             var wholesaleSavingsBadge = '';
 
-            if (isWholesaleActive) {
-                effPrice = p.wholesalePrice;
-                var discountPct = Math.round(((p.price - p.wholesalePrice) / p.price) * 100);
+            if (isWholesaleActive && hasWholesalePrice(p) && retailPrice(p) > 0) {
+                var discountPct = Math.round(((retailPrice(p) - p.wholesalePrice) / retailPrice(p)) * 100);
                 if (discountPct > 0) {
                     wholesaleSavingsBadge = '<span class="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-md">-' + discountPct + '% OFF Mayorista</span>';
                 }
-            } else if (p.isOffer && p.offerPrice > 0) {
-                effPrice = p.offerPrice;
             }
 
             var bossButtons = isBossModeActive ? 
@@ -1712,7 +1721,7 @@
             var onFire = p.isOffer && !isWholesaleActive && productStock(p) !== 'out';
             var isOut = productStock(p) === 'out';
             var offerStrike = (p.isOffer && !isWholesaleActive && p.offerPrice > 0) ? '<span class="text-xs text-gray-400 line-through">' + formatPrice(p.price + minExtra) + '</span>' : '';
-            var wholesaleStrike = (isWholesaleActive && p.price > p.wholesalePrice) ? '<span class="text-xs text-gray-400 line-through">' + formatPrice(p.price + minExtra) + '</span>' : '';
+            var wholesaleStrike = (isWholesaleActive && hasWholesalePrice(p) && p.price > p.wholesalePrice) ? '<span class="text-xs text-gray-400 line-through">' + formatPrice(p.price + minExtra) + '</span>' : '';
 
             var cardBg = currentTheme === 'dark' ? 'bg-gray-900 border-gray-800 text-white' : 'bg-white border-gray-100 text-gray-900';
             var titleColor = currentTheme === 'dark' ? 'text-gray-100' : 'text-gray-900';
@@ -1896,6 +1905,7 @@
         }
 
         function formatPrice(amountUSD) {
+            amountUSD = money(amountUSD);
             if (currentCurrency === 'USDT') {
                 return '$ ' + amountUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             }
@@ -1977,8 +1987,8 @@
             });
 
             filtered.sort(function(a, b) {
-                var priceA = isWholesaleActive ? a.wholesalePrice : (a.isOffer && a.offerPrice > 0 ? a.offerPrice : a.price);
-                var priceB = isWholesaleActive ? b.wholesalePrice : (b.isOffer && b.offerPrice > 0 ? b.offerPrice : b.price);
+                var priceA = productBasePrice(a);
+                var priceB = productBasePrice(b);
 
                 if (sortVal === 'price-asc') {
                     return priceA - priceB;
@@ -2773,7 +2783,6 @@
             applyTheme();
             renderBossCategorySelect();
             renderBossCategoryManagementSelects();
-            try { checkSavedWholesaleSession(); } catch (error) { /* Storage may be unavailable. */ }
             renderSocialLinks();
             var initialRoute = parseRoute().name;
             if (initialRoute !== 'jefe') applyRoute();
@@ -2800,102 +2809,76 @@
             }
         }
 
-        function exitWholesaleMode() {
-            try { localStorage.removeItem('end_wholesale_user'); } catch (error) {
-                alert('No se pudo cerrar la sesión en este navegador.');
+        // La sesión mayorista la valida el servidor: solo así llegan los precios mayoristas.
+        function setWholesaleState(nickname) {
+            isWholesaleActive = !!nickname;
+            var btn = document.getElementById('wholesale-btn-badge');
+            var btnText = document.getElementById('wholesale-btn-text');
+            var controls = document.getElementById('wholesale-session-controls');
+            if (controls) controls.classList.toggle('hidden', !isWholesaleActive);
+            if (btn) btn.className = isWholesaleActive
+                ? 'flex items-center space-x-1.5 bg-emerald-600 text-white border border-emerald-500 px-3 py-1.5 rounded-xl font-bold text-xs shadow transition'
+                : 'flex items-center space-x-1.5 bg-emerald-900/60 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/60 px-3 py-1.5 rounded-xl font-bold text-xs transition shadow-sm';
+            if (btnText) btnText.innerText = isWholesaleActive ? 'Mayorista (' + nickname + ')' : 'Modo Mayorista';
+        }
+
+        async function wholesaleRequest(method, body) {
+            var response = await fetch('/api/wholesale', {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: body ? JSON.stringify(body) : undefined,
+                credentials: 'same-origin',
+                cache: 'no-store'
+            });
+            var result = await response.json().catch(function() { return {}; });
+            if (!response.ok) throw new Error(result.error || 'No se pudo conectar. Intentá nuevamente.');
+            return result;
+        }
+
+        async function exitWholesaleMode() {
+            try { await wholesaleRequest('DELETE'); } catch (error) {
+                alert('No se pudo cerrar la sesión mayorista. ' + error.message);
                 return;
             }
-            isWholesaleActive = false;
-            document.getElementById('wholesale-session-controls').classList.add('hidden');
-            document.getElementById('wholesale-btn-text').innerText = 'Modo Mayorista';
-            document.getElementById('wholesale-btn-badge').className = 'flex items-center space-x-1.5 bg-emerald-900/60 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/60 px-3 py-1.5 rounded-xl font-bold text-xs transition shadow-sm';
+            try { localStorage.removeItem('end_wholesale_user'); } catch (error) { /* sin almacenamiento */ }
+            setWholesaleState(null);
             closeWholesaleModal();
-            refreshCatalog();
+            await loadCatalog();
         }
 
-        function checkSavedWholesaleSession() {
-            var savedUser = localStorage.getItem('end_wholesale_user');
-            if (savedUser) {
-                isWholesaleActive = true;
-                var btn = document.getElementById('wholesale-btn-badge');
-                var btnText = document.getElementById('wholesale-btn-text');
-                if (btn) {
-                    btn.className = "flex items-center space-x-1.5 bg-emerald-600 text-white border border-emerald-500 px-3 py-1.5 rounded-xl font-bold text-xs shadow transition";
-                    if(btnText) btnText.innerText = "Mayorista (" + savedUser + ")";
-                }
-                renderProducts();
-                renderMostViewed();
-                updateCartUI();
-            }
+        async function wholesaleSignIn(action, username, pass) {
+            var result = await wholesaleRequest('POST', { action: action, nickname: username, password: pass });
+            try { localStorage.removeItem('end_wholesale_user'); } catch (error) { /* sin almacenamiento */ }
+            closeWholesaleModal();
+            await loadCatalog();
+            if (!isWholesaleActive) throw new Error('No se pudieron cargar los precios mayoristas. Recargá la página.');
+            return result.nickname;
         }
 
-        function handleWholesaleRegister(e) {
+        async function handleWholesaleRegister(e) {
             e.preventDefault();
             var username = document.getElementById('wholesale-reg-user').value.trim();
             var pass = document.getElementById('wholesale-reg-pass').value.trim();
-
             if (!username || !pass) return;
-
-            if (pass !== 'MAYORISTAEN2027') {
-                alert('❌ Contraseña mayorista incorrecta.');
-                return;
+            try {
+                var nickname = await wholesaleSignIn('register', username, pass);
+                document.getElementById('wholesale-reg-pass').value = '';
+                alert('¡Nickname "' + nickname + '" registrado con éxito! Modo Mayorista activado.');
+            } catch (error) {
+                alert('❌ ' + error.message);
             }
-
-            var registeredUsers = JSON.parse(localStorage.getItem('end_registered_nicknames') || '[]');
-            var exists = registeredUsers.some(function(u) { return u.toLowerCase() === username.toLowerCase(); });
-
-            if (exists) {
-                alert('⚠️ Ese nickname ya está registrado y reservado por otro cliente. Utiliza la pestaña de Iniciar Sesión.');
-                return;
-            }
-
-            registeredUsers.push(username);
-            localStorage.setItem('end_registered_nicknames', JSON.stringify(registeredUsers));
-            localStorage.setItem('end_wholesale_user', username);
-
-            isWholesaleActive = true;
-            closeWholesaleModal();
-
-            var btn = document.getElementById('wholesale-btn-badge');
-            var btnText = document.getElementById('wholesale-btn-text');
-            if (btn) {
-                btn.className = "flex items-center space-x-1.5 bg-emerald-600 text-white border border-emerald-500 px-3 py-1.5 rounded-xl font-bold text-xs shadow transition";
-                if(btnText) btnText.innerText = "Mayorista (" + username + ")";
-            }
-
-            renderProducts();
-            renderMostViewed();
-            updateCartUI();
-            alert('¡Nickname "' + username + '" reservado y registrado con éxito! Modo Mayorista activado.');
         }
 
-        function handleWholesaleLogin(e) {
+        async function handleWholesaleLogin(e) {
             e.preventDefault();
             var username = document.getElementById('wholesale-login-user').value.trim();
             var pass = document.getElementById('wholesale-pass-input').value.trim();
-
-            var registeredUsers = JSON.parse(localStorage.getItem('end_registered_nicknames') || '[]');
-            var isUserRegistered = registeredUsers.some(function(u) { return u.toLowerCase() === username.toLowerCase(); });
-
-            if (isUserRegistered && pass === 'MAYORISTAEN2027') {
-                isWholesaleActive = true;
-                localStorage.setItem('end_wholesale_user', username);
-
-                closeWholesaleModal();
-                var btn = document.getElementById('wholesale-btn-badge');
-                var btnText = document.getElementById('wholesale-btn-text');
-                if (btn) {
-                    btn.className = "flex items-center space-x-1.5 bg-emerald-600 text-white border border-emerald-500 px-3 py-1.5 rounded-xl font-bold text-xs shadow transition";
-                    if(btnText) btnText.innerText = "Mayorista (" + username + ")";
-                }
-                renderProducts();
-                renderMostViewed();
-                updateCartUI();
-                alert('¡Bienvenido de nuevo, ' + username + '! Modo Mayorista activado.');
-            } else if (!isUserRegistered) {
-                alert('⚠️ El nickname ingresado no está registrado. Regístrate primero.');
-            } else {
-                alert('❌ Contraseña mayorista incorrecta.');
+            if (!username || !pass) return;
+            try {
+                var nickname = await wholesaleSignIn('login', username, pass);
+                alert('¡Bienvenido de nuevo, ' + nickname + '! Modo Mayorista activado.');
+            } catch (error) {
+                alert('❌ ' + error.message);
             }
         }
     </script>
