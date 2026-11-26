@@ -504,7 +504,7 @@
                                 <span class="text-xs font-extrabold text-indigo-300"><i class="fa-solid fa-memory"></i> Capacidades en GB</span>
                                 <button type="button" onclick="addCapacityRow()" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[11px] font-bold">+ Agregar capacidad</button>
                             </div>
-                            <p class="text-[10px] text-gray-400">Recargo en U$S que se suma a todos los precios (minorista, oferta y mayorista). Usá 0 para la capacidad base.</p>
+                            <p class="text-[10px] text-gray-400">Recargo en U$S que se suma a todos los precios (minorista, oferta y mayorista). La primera es la capacidad base; cada capacidad nueva que agregues se publica automáticamente como un producto aparte con su precio base + el recargo.</p>
                             <div id="pCapacities" class="space-y-2"></div>
                         </div>
                         <div class="bg-gray-950/40 border border-gray-700 rounded-2xl p-4 space-y-2">
@@ -1485,6 +1485,15 @@
             list.appendChild(row);
         }
 
+        function variantTitle(title, baseGb, newGb) {
+            var clean = String(title || '').trim();
+            if (baseGb) {
+                var pattern = new RegExp(String(baseGb).trim().replace(/\s+/g, '').split('').map(function(ch) { return ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('\\s*'), 'i');
+                if (pattern.test(clean)) return clean.replace(pattern, newGb);
+            }
+            return (clean + ' ' + newGb).slice(0, 300);
+        }
+
         function readCapacityRows() {
             var result = [];
             var rows = document.querySelectorAll('#pCapacities .capacity-row');
@@ -2420,6 +2429,19 @@
             var hidden = document.getElementById('pHidden').checked;
             var images = galleryImages.slice(0, 12);
 
+            // Cada capacidad nueva (distinta de la base) se publica como un producto aparte,
+            // copiando la publicación base y sumando su recargo a los precios.
+            var previousCaps = [];
+            if (pId) {
+                var before = products.find(function(p) { return p.id === Number(pId); });
+                if (before) previousCaps = productCapacities(before).map(function(c) { return normalizeGb(c.gb); });
+            }
+            var baseCap = capacities.length ? capacities[0] : null;
+            var splitCaps = capacities.slice(1).filter(function(c) { return previousCaps.indexOf(normalizeGb(c.gb)) === -1; });
+            if (splitCaps.length) {
+                capacities = capacities.filter(function(c) { return splitCaps.indexOf(c) === -1; });
+            }
+
             if (pId) {
                 var existing = products.find(function(p) { return p.id === Number(pId); });
                 if (existing) {
@@ -2466,9 +2488,31 @@
                 }));
             }
 
+            var createdTitles = [];
+            if (splitCaps.length) {
+                var baseProduct = pId ? products.find(function(p) { return p.id === Number(pId); }) : products[products.length - 1];
+                splitCaps.forEach(function(cap) {
+                    var newTitle = variantTitle(title, baseCap ? baseCap.gb : '', cap.gb);
+                    var duplicate = products.some(function(p) { return p.title.trim().toLowerCase() === newTitle.trim().toLowerCase() && normalizeGb(p.gb) === normalizeGb(cap.gb); });
+                    if (duplicate) return;
+                    var extra = Number(cap.extra) || 0;
+                    var copy = JSON.parse(JSON.stringify(baseProduct));
+                    copy.id = Math.max.apply(null, products.map(function(p) { return p.id; })) + 1;
+                    copy.title = newTitle;
+                    copy.gb = cap.gb;
+                    copy.capacities = [{ gb: cap.gb, extra: 0 }];
+                    copy.price = round2(baseProduct.price + extra);
+                    copy.wholesalePrice = round2(baseProduct.wholesalePrice + extra);
+                    copy.offerPrice = baseProduct.offerPrice > 0 ? round2(baseProduct.offerPrice + extra) : 0;
+                    if (typeof baseProduct.cost === 'number') copy.cost = round2(baseProduct.cost + extra);
+                    products.push(copy);
+                    createdTitles.push(newTitle);
+                });
+            }
+
             if (await persistCatalog(previous)) {
                 resetBossForm();
-                alert('Producto guardado correctamente en USD.');
+                alert('Producto guardado correctamente en USD.' + (createdTitles.length ? '\n\nSe crearon ' + createdTitles.length + ' publicaciones nuevas por capacidad:\n• ' + createdTitles.join('\n• ') : ''));
             }
         }
 
