@@ -92,7 +92,7 @@ export default async (req: Request) => {
       await db.insert(catalog).values({ id: 'main', products: initialProducts, categories: initialCategories }).onConflictDoNothing();
       const [state] = await db.select().from(catalog).where(eq(catalog.id, 'main'));
       const admin = await isAdmin(req);
-      const wholesale = admin ? null : await wholesaleViewer(req);
+      const wholesale = await wholesaleViewer(req);
       const viewer = { admin, wholesale: wholesale ? wholesale.nickname : null };
       return reply({ ...state, products: admin ? state.products : wholesale ? withoutCosts(visibleProducts(state.products)) : publicProducts(withoutCosts(visibleProducts(state.products))), viewer });
     }
