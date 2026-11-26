@@ -11,6 +11,7 @@
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
+        html { scroll-padding-top: 10rem; }
         .no-spin::-webkit-outer-spin-button, .no-spin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
         .no-spin { -moz-appearance: textfield; appearance: textfield; }
         body { font-family: 'Inter', sans-serif; }
@@ -85,6 +86,8 @@
         </div>
     </div>
 
+    <!-- BARRA SUPERIOR + ENCABEZADO (fijos al desplazarse) -->
+    <div id="sticky-top" class="sticky top-0 z-40">
     <!-- BARRA SUPERIOR INFORMATIVA -->
     <div class="bg-indigo-950 text-indigo-200 text-xs py-2 px-4 flex flex-wrap justify-between items-center border-b border-indigo-900/80 gap-2">
         <div class="flex items-center space-x-4">
@@ -121,7 +124,7 @@
     </div>
 
     <!-- ENCABEZADO / NAVBAR -->
-    <header id="app-header" class="bg-gray-900 border-b border-gray-800 shadow-md sticky top-0 z-40 transition-colors duration-300">
+    <header id="app-header" class="bg-gray-900 border-b border-gray-800 shadow-md transition-colors duration-300">
         <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
             <!-- LOGO & BOTÓN MENÚ -->
             <div class="flex items-center space-x-3">
@@ -144,13 +147,6 @@
                     <input type="search" id="main-search-input" autocomplete="off" oninput="syncSearchInputs('main')" onfocus="renderSearchPreview('main')" onkeydown="searchKeydown(event, 'main')" aria-controls="search-preview-main" placeholder="Buscar Smart TV, Celulares, Notebooks..." class="w-full pl-10 pr-4 py-2 border border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-gray-800 text-white placeholder-gray-400">
                     <div id="search-preview-main" class="search-preview hidden absolute left-0 right-0 top-full mt-2 z-50 rounded-2xl shadow-2xl border overflow-hidden"></div>
                 </div>
-                <select id="gb-filter-select" onchange="syncSearchInputs('main')" class="border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    <option value="">Capacidad (Todas)</option>
-                    <option value="64GB">64 GB</option>
-                    <option value="128GB">128 GB</option>
-                    <option value="256GB">256 GB</option>
-                    <option value="512GB">512 GB</option>
-                </select>
             </div>
 
             <!-- ACCESOS DERECHA (MAYORISTA & CARRITO) -->
@@ -171,15 +167,9 @@
         <div id="mobile-search-bar" class="relative search-wrap p-3 bg-gray-800/80 border-t border-gray-700 md:hidden flex gap-2">
             <input type="search" id="mobile-search-input" autocomplete="off" oninput="syncSearchInputs('mobile')" onfocus="renderSearchPreview('mobile')" onkeydown="searchKeydown(event, 'mobile')" aria-controls="search-preview-mobile" placeholder="Buscar productos..." class="w-full px-3 py-2 border border-gray-700 rounded-lg text-sm bg-gray-900 text-white placeholder-gray-400">
             <div id="search-preview-mobile" class="search-preview hidden absolute left-3 right-3 top-full mt-1 z-50 rounded-2xl shadow-2xl border overflow-hidden"></div>
-            <select id="mobile-gb-filter" onchange="syncSearchInputs('mobile')" class="border border-gray-700 bg-gray-900 text-white rounded-lg px-2 text-xs">
-                <option value="">GB</option>
-                <option value="64GB">64GB</option>
-                <option value="128GB">128G</option>
-                <option value="256GB">256G</option>
-                <option value="512GB">512G</option>
-            </select>
         </div>
     </header>
+    </div>
 
     <!-- CONTENIDO PRINCIPAL -->
     <main class="flex-1 max-w-7xl mx-auto w-full px-4 py-6 space-y-8">
@@ -229,7 +219,7 @@
                     </div>
                 </div>
 
-                <div id="catalog-anchor" class="flex items-center justify-between scroll-mt-28">
+                <div id="catalog-anchor" class="flex items-center justify-between scroll-mt-40">
                     <h3 id="catalog-title" class="text-2xl font-black text-white tracking-tight">Catálogo Completo</h3>
                     <span id="product-count-label" class="text-xs font-bold text-gray-400 bg-gray-800 px-3 py-1 rounded-full">0 productos</span>
                 </div>
@@ -504,7 +494,7 @@
                                 <span class="text-xs font-extrabold text-indigo-300"><i class="fa-solid fa-memory"></i> Capacidades en GB</span>
                                 <button type="button" onclick="addCapacityRow()" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[11px] font-bold">+ Agregar capacidad</button>
                             </div>
-                            <p class="text-[10px] text-gray-400">Recargo en U$S que se suma a todos los precios (minorista, oferta y mayorista). La primera es la capacidad base; cada capacidad nueva que agregues se publica automáticamente como un producto aparte con su precio base + el recargo.</p>
+                            <p class="text-[10px] text-gray-400">Recargo en U$S que se suma a todos los precios (minorista, oferta y mayorista). La primera es la capacidad base. Cada capacidad nueva que agregues (aunque la hayas borrado y la vuelvas a agregar) se publica como un producto aparte con el precio base + el recargo. En las capacidades ya guardadas tocá "Duplicar" para crear su publicación aparte al guardar.</p>
                             <div id="pCapacities" class="space-y-2"></div>
                         </div>
                         <div class="bg-gray-950/40 border border-gray-700 rounded-2xl p-4 space-y-2">
@@ -1455,17 +1445,43 @@
         }
 
         // ===== EDITOR DE CAPACIDADES Y COLORES (MODO JEFE) =====
-        function addCapacityRow(gb, extra) {
+        // saved = la capacidad ya estaba guardada en el producto. Las capacidades nuevas
+        // se marcan para publicarse aparte; las guardadas se pueden marcar con "Duplicar".
+        function addCapacityRow(gb, extra, saved) {
             var list = document.getElementById('pCapacities');
             var row = document.createElement('div');
             row.className = 'capacity-row flex gap-2 items-center';
+            row.dataset.split = saved ? '0' : '1';
             row.innerHTML = '<input type="text" maxlength="40" placeholder="Ej: 128GB" aria-label="Capacidad" class="cap-gb flex-1 min-w-0 border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1.5 text-xs">' +
                 '<input type="number" step="0.01" min="0" placeholder="+ U$S" aria-label="Recargo en dólares" class="cap-extra w-24 border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1.5 text-xs">' +
-                '<button type="button" aria-label="Quitar capacidad" class="text-red-400 hover:text-red-300 px-1"><i class="fa-solid fa-trash-can"></i></button>';
+                '<span class="cap-base hidden w-24 text-center text-[10px] font-extrabold uppercase tracking-wider text-indigo-300">Base</span>' +
+                '<button type="button" class="cap-split w-24 rounded-lg px-2 py-1.5 text-[11px] font-bold transition"></button>' +
+                '<button type="button" aria-label="Quitar capacidad" class="cap-remove text-red-400 hover:text-red-300 px-1"><i class="fa-solid fa-trash-can"></i></button>';
             row.querySelector('.cap-gb').value = gb || '';
             row.querySelector('.cap-extra').value = extra ? extra : '';
-            row.querySelector('button').onclick = function() { row.remove(); };
+            row.querySelector('.cap-remove').onclick = function() { row.remove(); updateCapacityRows(); };
+            row.querySelector('.cap-split').onclick = function() {
+                row.dataset.split = row.dataset.split === '1' ? '0' : '1';
+                updateCapacityRows();
+            };
             list.appendChild(row);
+            updateCapacityRows();
+        }
+
+        // La primera capacidad es la base; el resto muestra el botón "Duplicar".
+        function updateCapacityRows() {
+            var rows = document.querySelectorAll('#pCapacities .capacity-row');
+            rows.forEach(function(row, i) {
+                var btn = row.querySelector('.cap-split');
+                var isBase = i === 0;
+                var on = row.dataset.split === '1';
+                row.querySelector('.cap-base').classList.toggle('hidden', !isBase);
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+                btn.title = on ? 'Al guardar se crea una publicación aparte con esta capacidad. Tocá para cancelar.' : 'Crear una publicación aparte con esta capacidad al guardar';
+                btn.innerHTML = on ? '<i class="fa-solid fa-check"></i> Duplicará' : '<i class="fa-solid fa-copy"></i> Duplicar';
+                btn.className = 'cap-split w-24 rounded-lg px-2 py-1.5 text-[11px] font-bold transition text-white ' +
+                    (isBase ? 'hidden' : (on ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-indigo-600 hover:bg-indigo-700'));
+            });
         }
 
         function addColorRow(name, hex, image) {
@@ -1503,7 +1519,7 @@
                 if (!gb) continue;
                 if (extra < 0) { alert('El recargo de la capacidad "' + gb + '" no puede ser negativo.'); return null; }
                 if (result.some(function(c) { return normalizeGb(c.gb) === normalizeGb(gb); })) { alert('La capacidad "' + gb + '" está repetida.'); return null; }
-                result.push({ gb: gb, extra: extra });
+                result.push({ gb: gb, extra: extra, split: result.length > 0 && rows[i].dataset.split === '1' });
             }
             return result;
         }
@@ -1557,7 +1573,7 @@
 
             if (currentTheme === 'dark') {
                 body.className = "bg-gray-950 text-gray-100 flex flex-col min-h-screen antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-300";
-                header.className = "bg-gray-900 border-b border-gray-800 shadow-md sticky top-0 z-40 transition-colors duration-300";
+                header.className = "bg-gray-900 border-b border-gray-800 shadow-md transition-colors duration-300";
                 if(menuBtn) menuBtn.className = "p-2 rounded-lg hover:bg-gray-800 text-gray-200 text-xl focus:outline-none";
                 if(brandTitle) brandTitle.className = "font-extrabold text-xl leading-tight text-white tracking-tight";
                 if(brandSubtitle) brandSubtitle.className = "text-[10px] text-gray-400 font-medium tracking-wide uppercase";
@@ -1582,7 +1598,7 @@
                 if(bossModal) bossModal.className = "bg-gray-900 text-white border border-gray-800 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl relative";
             } else {
                 body.className = "bg-gray-100 text-gray-800 flex flex-col min-h-screen antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-300";
-                header.className = "bg-white border-b border-gray-200 shadow-sm sticky top-0 z-40 transition-colors duration-300";
+                header.className = "bg-white border-b border-gray-200 shadow-sm transition-colors duration-300";
                 if(menuBtn) menuBtn.className = "p-2 rounded-lg hover:bg-gray-100 text-gray-700 text-xl focus:outline-none";
                 if(brandTitle) brandTitle.className = "font-extrabold text-xl leading-tight text-indigo-950 tracking-tight";
                 if(brandSubtitle) brandSubtitle.className = "text-[10px] text-gray-500 font-medium tracking-wide uppercase";
@@ -2431,16 +2447,9 @@
 
             // Cada capacidad nueva (distinta de la base) se publica como un producto aparte,
             // copiando la publicación base y sumando su recargo a los precios.
-            var previousCaps = [];
-            if (pId) {
-                var before = products.find(function(p) { return p.id === Number(pId); });
-                if (before) previousCaps = productCapacities(before).map(function(c) { return normalizeGb(c.gb); });
-            }
             var baseCap = capacities.length ? capacities[0] : null;
-            var splitCaps = capacities.slice(1).filter(function(c) { return previousCaps.indexOf(normalizeGb(c.gb)) === -1; });
-            if (splitCaps.length) {
-                capacities = capacities.filter(function(c) { return splitCaps.indexOf(c) === -1; });
-            }
+            var splitCaps = capacities.filter(function(c) { return c.split; });
+            capacities = capacities.filter(function(c) { return !c.split; }).map(function(c) { return { gb: c.gb, extra: c.extra }; });
 
             if (pId) {
                 var existing = products.find(function(p) { return p.id === Number(pId); });
@@ -2489,12 +2498,13 @@
             }
 
             var createdTitles = [];
+            var skippedTitles = [];
             if (splitCaps.length) {
                 var baseProduct = pId ? products.find(function(p) { return p.id === Number(pId); }) : products[products.length - 1];
                 splitCaps.forEach(function(cap) {
                     var newTitle = variantTitle(title, baseCap ? baseCap.gb : '', cap.gb);
                     var duplicate = products.some(function(p) { return p.title.trim().toLowerCase() === newTitle.trim().toLowerCase() && normalizeGb(p.gb) === normalizeGb(cap.gb); });
-                    if (duplicate) return;
+                    if (duplicate) { skippedTitles.push(newTitle); return; }
                     var extra = Number(cap.extra) || 0;
                     var copy = JSON.parse(JSON.stringify(baseProduct));
                     copy.id = Math.max.apply(null, products.map(function(p) { return p.id; })) + 1;
@@ -2512,7 +2522,8 @@
 
             if (await persistCatalog(previous)) {
                 resetBossForm();
-                alert('Producto guardado correctamente en USD.' + (createdTitles.length ? '\n\nSe crearon ' + createdTitles.length + ' publicaciones nuevas por capacidad:\n• ' + createdTitles.join('\n• ') : ''));
+                alert('Producto guardado correctamente en USD.' + (createdTitles.length ? '\n\nSe crearon ' + createdTitles.length + ' publicaciones nuevas por capacidad:\n• ' + createdTitles.join('\n• ') : '') +
+                    (skippedTitles.length ? '\n\nNo se duplicaron porque ya existe una publicación igual:\n• ' + skippedTitles.join('\n• ') : ''));
             }
         }
 
@@ -2529,7 +2540,7 @@
             document.getElementById('pIsTopViewed').checked = !!p.isTopViewed;
             document.getElementById('pCapacities').innerHTML = '';
             document.getElementById('pColors').innerHTML = '';
-            productCapacities(p).forEach(function(c) { addCapacityRow(c.gb, c.extra); });
+            productCapacities(p).forEach(function(c) { addCapacityRow(c.gb, c.extra, true); });
             productColors(p).forEach(function(c) { addColorRow(c.name, c.hex, c.image); });
             document.getElementById('pPrice').value = p.price;
             document.getElementById('pOfferPrice').value = p.offerPrice || '';
