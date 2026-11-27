@@ -40,7 +40,8 @@ function validState(body: any) {
       (p.colors === undefined || (Array.isArray(p.colors) && p.colors.length <= 30 &&
         p.colors.every((c: any) => c && typeof c === 'object' && text(c.name, 60) && c.name.trim() &&
           typeof c.hex === 'string' && /^#[0-9a-f]{6}$/i.test(c.hex) &&
-          (c.image === undefined || c.image === '' || imageUrl(c.image)))))) &&
+          (c.image === undefined || c.image === '' || imageUrl(c.image)) &&
+          (c.images === undefined || (Array.isArray(c.images) && c.images.length <= 12 && c.images.every(imageUrl))))))) &&
     validSettings(body.settings);
 }
 

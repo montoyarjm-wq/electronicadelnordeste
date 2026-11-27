@@ -445,7 +445,7 @@
                         </div>
                     </div>
                     <div class="md:col-span-2">
-                        <label for="pImage" class="block text-xs font-bold text-gray-300 mb-1">Foto principal</label>
+                        <label for="pImage" class="block text-xs font-bold text-gray-300 mb-1">Foto principal <span class="font-normal text-gray-500">(opcional si cargás fotos en los colores)</span></label>
                         <div class="flex gap-3 items-start">
                             <img id="pImagePreview" alt="" class="hidden w-16 h-16 object-contain rounded-xl bg-gray-950/60 border border-gray-700 flex-shrink-0">
                             <div class="flex-1 min-w-0 space-y-2">
@@ -453,7 +453,8 @@
                                     <i class="fa-solid fa-upload"></i> Subir foto desde el dispositivo
                                     <input type="file" accept="image/*" class="hidden" onchange="uploadIntoInput(this, 'pImage')">
                                 </label>
-                                <input type="text" id="pImage" oninput="updateImagePreview()" placeholder="…o pegá un enlace https://" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
+                                <input type="text" id="pImage" oninput="clearMainColor(); updateImagePreview()" placeholder="…o pegá un enlace https://" class="w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
+                                <p id="pImageColorNote" class="hidden text-[11px] text-amber-300"></p>
                             </div>
                         </div>
                     </div>
@@ -502,7 +503,7 @@
                                 <span class="text-xs font-extrabold text-indigo-300"><i class="fa-solid fa-palette"></i> Colores disponibles</span>
                                 <button type="button" onclick="addColorRow()" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[11px] font-bold">+ Agregar color</button>
                             </div>
-                            <p class="text-[10px] text-gray-400">Elegí el tono, el nombre y la foto de ese color (subila o pegá un enlace). Al tocar el color en la tienda se muestra su foto.</p>
+                            <p class="text-[10px] text-gray-400">Elegí el tono, el nombre y las fotos de ese color (subilas o pegá enlaces; podés cargar varias). Al tocar el color en la tienda se muestran sus fotos. Con la estrella usás la primera foto del color como foto principal de la publicación. Con "Duplicar" se crea al guardar una publicación aparte de ese color, con su foto como principal.</p>
                             <div id="pColors" class="space-y-2"></div>
                         </div>
                     </div>
@@ -1075,7 +1076,8 @@
             var caps = productCapacities(p);
             var cols = productColors(p);
             var selColor = cols.find(function(c) { return c.name === modalSelection.color; });
-            var image = (selColor && selColor.image) || p.image;
+            var selColorImages = colorImages(selColor);
+            var image = (modalSelection.image && selColorImages.indexOf(modalSelection.image) !== -1 ? modalSelection.image : selColorImages[0]) || p.image;
             var extra = capacityExtra(p, modalSelection.gb);
             var price = productBasePrice(p) + extra;
             var strike = '';
@@ -1099,10 +1101,17 @@
                     return '<button type="button" aria-pressed="' + active + '" aria-label="' + escapeHTML(c.name) + '" title="' + escapeHTML(c.name) + '" onclick="selectModalColor(' + i + ')" class="swatch w-9 h-9 rounded-full transition ' + (active ? 'ring-4 ring-indigo-500 ring-offset-2 ' + (dark ? 'ring-offset-gray-900' : 'ring-offset-white') : 'hover:scale-110') + '" style="background:' + escapeHTML(c.hex) + '"></button>';
                 }).join('') + '</div></div>' : '';
 
-            var thumbs = [{ image: p.image, label: 'Principal', color: '' }].concat((Array.isArray(p.images) ? p.images : []).map(function(src) { return { image: src, label: 'Foto', color: '' }; })).concat(cols.filter(function(c) { return c.image; }).map(function(c) { return { image: c.image, label: c.name, color: c.name }; }));
+            var colorThumbs = [];
+            cols.forEach(function(c) { colorImages(c).forEach(function(src) { colorThumbs.push({ image: src, label: c.name, color: c.name }); }); });
+            var thumbs = [];
+            [{ image: p.image, label: 'Principal', color: '' }].concat((Array.isArray(p.images) ? p.images : []).map(function(src) { return { image: src, label: 'Foto', color: '' }; })).concat(colorThumbs).forEach(function(t) {
+                var same = thumbs.findIndex(function(x) { return x.image === t.image; });
+                if (same === -1) thumbs.push(t);
+                else if (t.color && !thumbs[same].color) thumbs[same] = t;
+            });
             var thumbsHtml = thumbs.length > 1 ? '<div class="flex gap-2 overflow-x-auto no-scrollbar pt-3">' + thumbs.map(function(t) {
                 var active = t.image === image;
-                var onclick = t.color ? 'selectModalColorByName(\'' + safeInlineString(t.color) + '\')' : 'showModalImage(\'' + safeInlineString(t.image) + '\')';
+                var onclick = t.color ? 'selectModalColorImage(\'' + safeInlineString(t.color) + '\', \'' + safeInlineString(t.image) + '\')' : 'showModalImage(\'' + safeInlineString(t.image) + '\')';
                 return '<button type="button" onclick="' + onclick + '" title="' + escapeHTML(t.label) + '" class="flex-shrink-0 w-16 h-16 rounded-xl overflow-hidden border-2 p-1 ' + (active ? 'border-indigo-500' : (dark ? 'border-gray-700' : 'border-gray-200')) + ' ' + (dark ? 'bg-gray-950/60' : 'bg-gray-50') + '"><img src="' + escapeHTML(t.image) + '" alt="" class="w-full h-full object-contain"></button>';
             }).join('') + '</div>' : '';
 
@@ -1163,6 +1172,16 @@
             var color = p && productColors(p)[index];
             if (!color) return;
             modalSelection.color = color.name;
+            modalSelection.image = '';
+            renderProductModal();
+        }
+
+        function selectModalColorImage(name, src) {
+            var p = products.find(function(item) { return item.id === productModalId; });
+            var color = p && productColors(p).find(function(c) { return c.name === name; });
+            if (!color) return;
+            modalSelection.color = color.name;
+            modalSelection.image = src;
             renderProductModal();
         }
 
@@ -1358,6 +1377,7 @@
             label.style.opacity = '0.6';
             try {
                 input.value = await uploadImageFile(file);
+                if (input.id === 'pImage') clearMainColor();
                 updateImagePreview();
             } catch (error) {
                 alert(error.message);
@@ -1372,6 +1392,23 @@
             var preview = document.getElementById('pImagePreview');
             if (!input || !preview) return;
             var v = input.value.trim();
+            var note = document.getElementById('pImageColorNote');
+            var mainRow = document.querySelector('#pColors .color-row[data-main="1"]');
+            var fallbackRow = null;
+            if (!mainRow && !v) {
+                fallbackRow = Array.prototype.find.call(document.querySelectorAll('#pColors .color-row'), function(r) { return colorRowImages(r).length; }) || null;
+            }
+            var colorRow = mainRow || fallbackRow;
+            if (colorRow) {
+                var colorName = colorRow.querySelector('.col-name').value.trim() || 'sin nombre';
+                v = colorRowImages(colorRow)[0] || '';
+                if (note) {
+                    note.innerHTML = '<i class="fa-solid fa-star"></i> ' + (mainRow ? 'Se usa como principal la foto del color "' : 'Sin foto principal: se usará la foto del color "') + escapeHTML(colorName) + '".';
+                    note.classList.remove('hidden');
+                }
+            } else if (note) {
+                note.classList.add('hidden');
+            }
             if (v && isImageRef(v)) { preview.src = v; preview.classList.remove('hidden'); }
             else { preview.removeAttribute('src'); preview.classList.add('hidden'); }
         }
@@ -1496,21 +1533,103 @@
             });
         }
 
-        function addColorRow(name, hex, image) {
+        function colorImages(c) {
+            return [c && c.image].concat(c && Array.isArray(c.images) ? c.images : []).filter(Boolean);
+        }
+
+        function colorRowImages(row) {
+            return Array.prototype.map.call(row.querySelectorAll('.col-image'), function(el) { return el.value.trim(); }).filter(Boolean);
+        }
+
+        function addColorImageInput(row, value) {
+            var box = row.querySelector('.col-images');
+            if (box.querySelectorAll('.col-image-row').length >= 13) { alert('Máximo 13 fotos por color.'); return; }
+            var line = document.createElement('div');
+            line.className = 'col-image-row flex gap-2 items-center';
+            line.innerHTML = '<img alt="" class="col-thumb hidden w-8 h-8 object-contain rounded bg-gray-950/60 border border-gray-700 flex-shrink-0">' +
+                '<input type="text" placeholder="Enlace de la foto (https://…) o subila" aria-label="Foto del color" class="col-image flex-1 min-w-0 border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1.5 text-xs">' +
+                '<label title="Subir foto de este color" class="px-2 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs cursor-pointer"><i class="fa-solid fa-upload"></i><input type="file" accept="image/*" class="hidden col-file"></label>' +
+                '<button type="button" aria-label="Quitar foto" class="col-image-remove text-red-400 hover:text-red-300 px-1"><i class="fa-solid fa-xmark"></i></button>';
+            var input = line.querySelector('.col-image');
+            var thumb = line.querySelector('.col-thumb');
+            function refresh() {
+                var v = input.value.trim();
+                if (v && isImageRef(v)) { thumb.src = v; thumb.classList.remove('hidden'); } else { thumb.removeAttribute('src'); thumb.classList.add('hidden'); }
+                updateImagePreview();
+            }
+            input.value = value || '';
+            input.oninput = refresh;
+            line.querySelector('.col-file').onchange = function() {
+                var fileInput = this;
+                uploadIntoInput(fileInput, input).then(refresh);
+            };
+            line.querySelector('.col-image-remove').onclick = function() {
+                if (box.querySelectorAll('.col-image-row').length > 1) line.remove(); else input.value = '';
+                refresh();
+            };
+            box.appendChild(line);
+            refresh();
+        }
+
+        function clearMainColor() {
+            document.querySelectorAll('#pColors .color-row').forEach(function(r) { r.dataset.main = '0'; });
+            updateColorRows();
+        }
+
+        function updateColorRows() {
+            document.querySelectorAll('#pColors .color-row').forEach(function(row) {
+                var main = row.dataset.main === '1';
+                var star = row.querySelector('.col-main');
+                star.setAttribute('aria-pressed', main ? 'true' : 'false');
+                star.title = main ? 'Esta es la foto principal de la publicación. Tocá para dejar de usarla.' : 'Usar la foto de este color como principal de la publicación';
+                star.className = 'col-main px-2 py-1.5 rounded-lg text-xs transition ' + (main ? 'bg-amber-500 text-white' : 'bg-gray-800 text-gray-400 hover:text-amber-300 border border-gray-700');
+                var split = row.dataset.split === '1';
+                var btn = row.querySelector('.col-split');
+                btn.setAttribute('aria-pressed', split ? 'true' : 'false');
+                btn.title = split ? 'Al guardar se crea una publicación aparte con este color. Tocá para cancelar.' : 'Crear una publicación aparte con este color al guardar';
+                btn.innerHTML = split ? '<i class="fa-solid fa-check"></i> Duplicará' : '<i class="fa-solid fa-copy"></i> Duplicar';
+                btn.className = 'col-split rounded-lg px-2 py-1.5 text-[11px] font-bold transition text-white ' + (split ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-indigo-600 hover:bg-indigo-700');
+            });
+            updateImagePreview();
+        }
+
+        function addColorRow(name, hex, image, extraImages, isMain) {
             var list = document.getElementById('pColors');
             var row = document.createElement('div');
-            row.className = 'color-row flex flex-wrap sm:flex-nowrap gap-2 items-center';
-            row.innerHTML = '<input type="color" aria-label="Tono del color" class="col-hex w-9 h-8 rounded border border-gray-700 bg-gray-800 cursor-pointer flex-shrink-0">' +
-                '<input type="text" maxlength="60" placeholder="Nombre (Ej: Negro)" aria-label="Nombre del color" class="col-name w-28 sm:w-32 border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1.5 text-xs">' +
-                '<input type="text" placeholder="Foto de este color (enlace o subila)" aria-label="Foto del color" class="col-image flex-1 min-w-0 border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1.5 text-xs">' +
-                '<label title="Subir foto de este color" class="px-2 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs cursor-pointer"><i class="fa-solid fa-upload"></i><input type="file" accept="image/*" class="hidden col-file"></label>' +
-                '<button type="button" aria-label="Quitar color" class="col-remove text-red-400 hover:text-red-300 px-1"><i class="fa-solid fa-trash-can"></i></button>';
+            row.className = 'color-row space-y-1.5 border border-gray-800 rounded-xl p-2';
+            row.dataset.split = '0';
+            row.dataset.main = isMain ? '1' : '0';
+            row.innerHTML = '<div class="flex flex-wrap gap-2 items-center">' +
+                    '<input type="color" aria-label="Tono del color" class="col-hex w-9 h-8 rounded border border-gray-700 bg-gray-800 cursor-pointer flex-shrink-0">' +
+                    '<input type="text" maxlength="60" placeholder="Nombre (Ej: Negro)" aria-label="Nombre del color" class="col-name flex-1 min-w-[7rem] border border-gray-700 bg-gray-800 text-white rounded-lg px-2 py-1.5 text-xs">' +
+                    '<button type="button" class="col-main" aria-label="Usar como foto principal"><i class="fa-solid fa-star"></i></button>' +
+                    '<button type="button" class="col-split"></button>' +
+                    '<button type="button" aria-label="Quitar color" class="col-remove text-red-400 hover:text-red-300 px-1"><i class="fa-solid fa-trash-can"></i></button>' +
+                '</div>' +
+                '<div class="col-images space-y-1.5"></div>' +
+                '<button type="button" class="col-add-image text-[11px] font-bold text-indigo-300 hover:text-indigo-200"><i class="fa-solid fa-plus"></i> Agregar otra foto de este color</button>';
             row.querySelector('.col-hex').value = /^#[0-9a-f]{6}$/i.test(hex || '') ? hex : '#111827';
             row.querySelector('.col-name').value = name || '';
-            row.querySelector('.col-image').value = image || '';
-            row.querySelector('.col-remove').onclick = function() { row.remove(); };
-            row.querySelector('.col-file').onchange = function() { uploadIntoInput(this, row.querySelector('.col-image')); };
+            row.querySelector('.col-name').oninput = updateImagePreview;
+            row.querySelector('.col-remove').onclick = function() { row.remove(); updateColorRows(); };
+            row.querySelector('.col-main').onclick = function() {
+                var turnOn = row.dataset.main !== '1';
+                if (turnOn && !colorRowImages(row).length) { alert('Primero cargá una foto para este color.'); return; }
+                document.querySelectorAll('#pColors .color-row').forEach(function(r) { r.dataset.main = '0'; });
+                row.dataset.main = turnOn ? '1' : '0';
+                if (turnOn) document.getElementById('pImage').value = '';
+                updateColorRows();
+            };
+            row.querySelector('.col-split').onclick = function() {
+                row.dataset.split = row.dataset.split === '1' ? '0' : '1';
+                updateColorRows();
+            };
+            row.querySelector('.col-add-image').onclick = function() { addColorImageInput(row, ''); };
             list.appendChild(row);
+            var imgs = [image].concat(Array.isArray(extraImages) ? extraImages : []).filter(Boolean);
+            if (!imgs.length) imgs = [''];
+            imgs.forEach(function(src) { addColorImageInput(row, src); });
+            updateColorRows();
         }
 
         function variantTitle(title, baseGb, newGb) {
@@ -1542,12 +1661,18 @@
             for (var i = 0; i < rows.length; i++) {
                 var name = rows[i].querySelector('.col-name').value.trim();
                 var hex = rows[i].querySelector('.col-hex').value;
-                var image = rows[i].querySelector('.col-image').value.trim();
-                if (!name && !image) continue;
+                var imgs = colorRowImages(rows[i]);
+                if (!name && !imgs.length) continue;
                 if (!name) { alert('Cada color necesita un nombre.'); return null; }
-                if (image && !isImageRef(image)) { alert('La foto del color "' + name + '" debe ser una foto subida o un enlace que empiece con https://'); return null; }
+                if (imgs.some(function(src) { return !isImageRef(src); })) { alert('Las fotos del color "' + name + '" deben ser fotos subidas o enlaces que empiecen con https://'); return null; }
+                if (imgs.length > 13) { alert('El color "' + name + '" tiene demasiadas fotos (máximo 13).'); return null; }
                 if (result.some(function(c) { return c.name.toLowerCase() === name.toLowerCase(); })) { alert('El color "' + name + '" está repetido.'); return null; }
-                result.push({ name: name, hex: hex, image: image });
+                imgs = imgs.filter(function(src, j) { return imgs.indexOf(src) === j; });
+                var entry = { name: name, hex: hex, image: imgs[0] || '' };
+                if (imgs.length > 1) entry.images = imgs.slice(1);
+                Object.defineProperty(entry, 'split', { value: rows[i].dataset.split === '1', enumerable: false });
+                Object.defineProperty(entry, 'main', { value: rows[i].dataset.main === '1', enumerable: false });
+                result.push(entry);
             }
             return result;
         }
@@ -2143,7 +2268,7 @@
 
         function itemImage(item) {
             var color = productColors(item.product).find(function(c) { return c.name === item.color; });
-            return (color && color.image) || item.product.image;
+            return colorImages(color)[0] || item.product.image;
         }
 
         function updateCartUI() {
@@ -2448,7 +2573,11 @@
                 target.wholesaleMarginMode = wholesaleMarginMode;
                 return target;
             }
-            var image = document.getElementById('pImage').value.trim() || 'https://placehold.co/400x400/1e1b4b/ffffff?text=Producto';
+            var mainColor = colors.find(function(c) { return c.main && c.image; });
+            var typedImage = document.getElementById('pImage').value.trim();
+            var firstColorWithImage = colors.find(function(c) { return c.image; });
+            var image = (mainColor && mainColor.image) || typedImage || (firstColorWithImage && firstColorWithImage.image) || 'https://placehold.co/400x400/1e1b4b/ffffff?text=Producto';
+            var splitColors = colors.filter(function(c) { return c.split; });
             if (!isImageRef(image)) { alert('La foto principal debe ser una foto subida o un enlace que empiece con https://'); return; }
             var isOffer = document.getElementById('pIsOffer').checked;
             var stock = document.getElementById('pStock').value;
@@ -2530,9 +2659,29 @@
                 });
             }
 
+            var createdColorTitles = [];
+            if (splitColors.length) {
+                var colorBase = pId ? products.find(function(p) { return p.id === Number(pId); }) : products.find(function(p) { return p.id === newId; });
+                splitColors.forEach(function(color) {
+                    var colorTitle = String(title).toLowerCase().indexOf(color.name.toLowerCase()) !== -1 ? String(title).trim() : (String(title).trim() + ' ' + color.name).slice(0, 300);
+                    var exists = products.some(function(p) {
+                        return p.title.trim().toLowerCase() === colorTitle.toLowerCase() && productColors(p).length === 1 && productColors(p)[0].name.toLowerCase() === color.name.toLowerCase();
+                    });
+                    if (exists) { skippedTitles.push(colorTitle); return; }
+                    var copy = JSON.parse(JSON.stringify(colorBase));
+                    copy.id = Math.max.apply(null, products.map(function(p) { return p.id; })) + 1;
+                    copy.title = colorTitle;
+                    copy.colors = [JSON.parse(JSON.stringify(color))];
+                    if (color.image) copy.image = color.image;
+                    products.push(copy);
+                    createdColorTitles.push(colorTitle);
+                });
+            }
+
             if (await persistCatalog(previous)) {
                 resetBossForm();
                 alert('Producto guardado correctamente en USD.' + (createdTitles.length ? '\n\nSe crearon ' + createdTitles.length + ' publicaciones nuevas por capacidad:\n• ' + createdTitles.join('\n• ') : '') +
+                    (createdColorTitles.length ? '\n\nSe crearon ' + createdColorTitles.length + ' publicaciones nuevas por color:\n• ' + createdColorTitles.join('\n• ') : '') +
                     (skippedTitles.length ? '\n\nNo se duplicaron porque ya existe una publicación igual:\n• ' + skippedTitles.join('\n• ') : ''));
             }
         }
@@ -2551,7 +2700,8 @@
             document.getElementById('pCapacities').innerHTML = '';
             document.getElementById('pColors').innerHTML = '';
             productCapacities(p).forEach(function(c) { addCapacityRow(c.gb, c.extra, true); });
-            productColors(p).forEach(function(c) { addColorRow(c.name, c.hex, c.image); });
+            var mainColorIndex = productColors(p).findIndex(function(c) { return c.image && c.image === p.image; });
+            productColors(p).forEach(function(c, i) { addColorRow(c.name, c.hex, c.image, c.images, i === mainColorIndex); });
             document.getElementById('pPrice').value = p.price;
             document.getElementById('pOfferPrice').value = p.offerPrice || '';
             document.getElementById('pWholesale').value = p.wholesalePrice;
@@ -2571,7 +2721,7 @@
             document.getElementById('pWholesaleMarginMode').value = p.wholesaleMarginMode === 'pct' ? 'pct' : 'usd';
             updateProfitSummary();
 
-            document.getElementById('pImage').value = p.image;
+            document.getElementById('pImage').value = mainColorIndex === -1 ? p.image : '';
             updateImagePreview();
             document.getElementById('pIsOffer').checked = !!p.isOffer;
             document.getElementById('pStock').value = productStock(p);
