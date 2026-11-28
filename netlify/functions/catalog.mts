@@ -48,7 +48,8 @@ function validState(body: any) {
 function validSettings(s: any) {
   if (s === undefined) return true;
   if (!s || typeof s !== 'object' || Array.isArray(s)) return false;
-  const allowed = ['whatsapp', 'instagram', 'facebook', 'tiktok', 'email', 'rateMode', 'rateManual', 'rateMarkup'];
+  const allowed = ['whatsapp', 'instagram', 'facebook', 'tiktok', 'email', 'rateMode', 'rateManual', 'rateMarkup', 'design'];
+  if (!validDesign(s.design)) return false;
   if (Object.keys(s).some(k => !allowed.includes(k))) return false;
   const url = (v: unknown) => v === undefined || v === '' || (typeof v === 'string' && v.length <= 300 && /^https:\/\/[^\s<>"']+$/i.test(v));
   const num = (v: unknown, min: number, max: number) => v === undefined || (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max);
@@ -57,6 +58,34 @@ function validSettings(s: any) {
     (s.email === undefined || s.email === '' || (typeof s.email === 'string' && s.email.length <= 200 && /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(s.email))) &&
     (s.rateMode === undefined || s.rateMode === 'auto' || s.rateMode === 'manual') &&
     num(s.rateManual, 1, 1e7) && num(s.rateMarkup, -1e6, 1e6);
+}
+
+// Diseño de la página editable desde el Modo Jefe (colores, textos, logo, banners, secciones y menús).
+const DESIGN_TEXTS = ['brandTitle', 'brandSubtitle', 'topbarText', 'heroBadge', 'heroTitle', 'heroText', 'offersTitle',
+  'mostViewedTitle', 'catalogTitle', 'footerTitle', 'footerText', 'logoEmoji'];
+const DESIGN_COLORS = ['primary', 'topbar', 'accent', 'heroColor'];
+const DESIGN_SECTIONS = ['hero', 'banners', 'offers', 'mostViewed', 'catalog'];
+
+function validDesign(d: any) {
+  if (d === undefined) return true;
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
+  const allowed = [...DESIGN_TEXTS, ...DESIGN_COLORS, 'logoImage', 'heroImage', 'banners', 'sections', 'menus'];
+  if (Object.keys(d).some(k => !allowed.includes(k))) return false;
+  const text = (v: unknown, max = 300) => v === undefined || (typeof v === 'string' && v.length <= max && !/[<>\u0000-\u001f]/.test(v));
+  const label = (v: unknown) => typeof v === 'string' && v.trim() !== '' && text(v, 60);
+  const hex = (v: unknown) => v === undefined || v === '' || (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v));
+  const img = (v: unknown) => v === undefined || v === '' || imageUrl(v);
+  const link = (v: unknown) => v === undefined || v === '' || (typeof v === 'string' && v.length <= 500 &&
+    (/^#\/[^\s<>"'`]*$/.test(v) || /^https:\/\/[^\s<>"'`]+$/i.test(v)));
+  return DESIGN_TEXTS.every(k => text(d[k])) && DESIGN_COLORS.every(k => hex(d[k])) && img(d.logoImage) && img(d.heroImage) &&
+    (d.banners === undefined || (Array.isArray(d.banners) && d.banners.length <= 10 && d.banners.every((b: any) =>
+      b && typeof b === 'object' && imageUrl(b.image) && text(b.title, 120) && text(b.text, 300) && link(b.link)))) &&
+    (d.sections === undefined || (Array.isArray(d.sections) && d.sections.length <= DESIGN_SECTIONS.length &&
+      new Set(d.sections.map((x: any) => x?.key)).size === d.sections.length &&
+      d.sections.every((x: any) => x && DESIGN_SECTIONS.includes(x.key) && typeof x.show === 'boolean'))) &&
+    (d.menus === undefined || (Array.isArray(d.menus) && d.menus.length <= 8 && d.menus.every((m: any) =>
+      m && typeof m === 'object' && label(m.label) && link(m.link) &&
+      Array.isArray(m.items) && m.items.length <= 20 && m.items.every((i: any) => i && label(i.label) && link(i.link) && i.link)))) ;
 }
 
 // El costo y la ganancia son datos internos: solo los ve el jefe.

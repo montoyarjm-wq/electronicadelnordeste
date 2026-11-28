@@ -3,6 +3,7 @@ import { pgTable, text, jsonb, integer, serial, boolean, timestamp, doublePrecis
 export type StoreSettings = {
   whatsapp?: string; instagram?: string; facebook?: string; tiktok?: string; email?: string;
   rateMode?: 'auto' | 'manual'; rateManual?: number; rateMarkup?: number;
+  design?: Record<string, unknown>;
 };
 
 export const catalog = pgTable('catalog', {
