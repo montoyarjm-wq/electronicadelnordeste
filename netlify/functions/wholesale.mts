@@ -1,9 +1,9 @@
 import type { Config } from '@netlify/functions';
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import { database } from '../../db/index.js';
 import { privateSettings, wholesaleUsers } from '../../db/schema.js';
-import { reply, sameOrigin, wholesaleViewer, wholesaleSessionCookie, hashPassword, verifyPassword } from '../../lib/auth.js';
+import { reply, sameOrigin, wholesaleViewer, wholesaleSessionCookie, hashPassword, verifyPassword, isAdmin } from '../../lib/auth.js';
 
 // Sesión de clientes mayoristas. Con la sesión iniciada, /api/catalog entrega los precios mayoristas.
 const LEGACY_CODE = 'MAYORISTAEN2027';
@@ -27,6 +27,15 @@ const keyOf = (nickname: string) => nickname.trim().toLowerCase();
 
 export default async (req: Request) => {
   try {
+    if (req.method === 'GET' && new URL(req.url).searchParams.has('users')) {
+      // Lista de cuentas mayoristas guardadas en la base de datos: solo para el jefe.
+      if (!(await isAdmin(req))) return reply({ error: 'Solo el jefe puede ver los usuarios.' }, 401);
+      const users = await database().select({
+        id: wholesaleUsers.id, nickname: wholesaleUsers.nickname, active: wholesaleUsers.active,
+        createdAt: wholesaleUsers.createdAt, lastLoginAt: wholesaleUsers.lastLoginAt,
+      }).from(wholesaleUsers).orderBy(desc(wholesaleUsers.createdAt));
+      return reply({ users });
+    }
     if (req.method === 'GET') {
       const viewer = await wholesaleViewer(req);
       return reply({ nickname: viewer ? viewer.nickname : null });

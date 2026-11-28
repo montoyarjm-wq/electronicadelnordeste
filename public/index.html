@@ -268,6 +268,18 @@
                 </div>
             </div>
 
+            <!-- CLIENTES MAYORISTAS REGISTRADOS -->
+            <div class="bg-gray-900 p-6 rounded-3xl shadow-sm border border-gray-800 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="text-base font-extrabold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-users text-emerald-400"></i> Clientes Mayoristas Registrados
+                    </h4>
+                    <button type="button" onclick="loadWholesaleUsers()" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-white rounded-xl text-xs font-bold"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+                </div>
+                <p class="text-xs text-gray-400">Los nicknames quedan guardados en la nube: no se borran al cerrar sesión ni al cambiar de dispositivo.</p>
+                <div id="wholesale-users-list" class="text-xs text-gray-300">Cargando…</div>
+            </div>
+
             <!-- GESTOR DE CATEGORÍAS & SUBCATEGORÍAS -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <!-- Agregar Categoría -->
@@ -1576,6 +1588,7 @@
                             (strike ? '<span class="text-sm text-gray-400 line-through">' + strike + '</span>' : '') +
                             (isWholesaleActive ? '<span class="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">Precio Mayorista</span>' : (p.isOffer ? '<span class="bg-gradient-to-r from-red-600 to-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full uppercase">🔥 Oferta</span>' : '')) +
                         '</div>' +
+                        wholesaleTiersHTML(p, price, true) +
                         (p.description ? '<p class="text-sm leading-relaxed ' + (dark ? 'text-gray-300' : 'text-gray-600') + ' whitespace-pre-line">' + escapeHTML(p.description) + '</p>' : '') +
                         capsHtml +
                         colorsHtml +
@@ -2324,6 +2337,7 @@
                                 offerStrike +
                                 wholesaleStrike +
                             '</div>' +
+                            wholesaleTiersHTML(p, effPrice, false) +
                             (isOut ?
                             '<a href="' + productHref + '" class="w-full mt-3 py-2 bg-gray-700 text-gray-300 font-bold text-xs rounded-xl flex items-center justify-center space-x-1.5">' +
                                 '<i class="fa-solid fa-ban"></i>' +
@@ -2481,6 +2495,30 @@
             return '$ ' + amountARS.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
         }
 
+        async function loadWholesaleUsers() {
+            var box = document.getElementById('wholesale-users-list');
+            if (!box) return;
+            box.textContent = 'Cargando…';
+            try {
+                var response = await fetch('/api/wholesale?users=1', { credentials: 'same-origin', cache: 'no-store' });
+                var result = await response.json().catch(function() { return {}; });
+                if (!response.ok) throw new Error(result.error || 'No se pudo cargar la lista.');
+                var users = result.users || [];
+                if (!users.length) { box.textContent = 'Todavía no hay clientes mayoristas registrados.'; return; }
+                var date = function(v) { return v ? new Date(v).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) : '—'; };
+                box.innerHTML = '<div class="overflow-x-auto"><table class="w-full text-left"><thead class="text-gray-400"><tr>' +
+                    '<th class="py-1 pr-3">Nickname</th><th class="py-1 pr-3">Registrado</th><th class="py-1 pr-3">Último ingreso</th><th class="py-1">Estado</th></tr></thead><tbody>' +
+                    users.map(function(u) {
+                        return '<tr class="border-t border-gray-800"><td class="py-1.5 pr-3 font-bold text-white">' + escapeHTML(u.nickname) + '</td>' +
+                            '<td class="py-1.5 pr-3">' + date(u.createdAt) + '</td><td class="py-1.5 pr-3">' + date(u.lastLoginAt) + '</td>' +
+                            '<td class="py-1.5">' + (u.active ? '<span class="text-emerald-400 font-bold">Activo</span>' : '<span class="text-red-400 font-bold">Desactivado</span>') + '</td></tr>';
+                    }).join('') + '</tbody></table></div>' +
+                    '<p class="text-[10px] text-gray-500 mt-2">Total: ' + users.length + '</p>';
+            } catch (error) {
+                box.textContent = error.message;
+            }
+        }
+
         function showSection(sectionId) {
             navigateTo(sectionId === 'boss' ? '#/jefe' : '#/');
         }
@@ -2496,6 +2534,7 @@
                 }
                 if (homeSection) homeSection.classList.add('hidden');
                 if (bossSection) bossSection.classList.remove('hidden');
+                loadWholesaleUsers();
             } else {
                 if (homeSection) homeSection.classList.remove('hidden');
                 if (bossSection) bossSection.classList.add('hidden');
@@ -2680,6 +2719,32 @@
                 if (value > 0 && qty > 0) list.push({ qty: qty, value: value });
             }
             return list.sort(function(a, b) { return a.qty - b.qty; });
+        }
+
+        // Tabla de escalones mayoristas visible en la tarjeta y en la ficha, sin tener que agregar al carrito.
+        function wholesaleTiersHTML(p, base, large) {
+            if (!isWholesaleActive || !p.wholesaleTiers) return '';
+            var tiers = productTiers(p);
+            if (!tiers.length) return '';
+            var dark = currentTheme === 'dark';
+            var box = dark ? 'bg-emerald-950/40 border-emerald-800/70' : 'bg-emerald-50 border-emerald-200';
+            var head = dark ? 'text-emerald-300' : 'text-emerald-700';
+            var row = dark ? 'text-gray-200' : 'text-gray-700';
+            var priceCls = dark ? 'text-emerald-300' : 'text-emerald-700';
+            var size = large ? 'text-xs' : 'text-[11px]';
+            var rows = tiers.map(function(t) {
+                var unit = p.wholesaleTierMode === 'usd' ? Math.max(0, base - t.value) : base * (1 - t.value / 100);
+                var off = p.wholesaleTierMode === 'usd' ? '-U$S ' + Number(t.value).toFixed(2) : '-' + t.value + '%';
+                return '<li class="flex items-center justify-between gap-2 ' + row + '">' +
+                    '<span>Desde <strong>' + t.qty + '</strong> u. <span class="text-[10px] ' + head + '">(' + off + ')</span></span>' +
+                    '<span class="font-extrabold ' + priceCls + '">' + formatPrice(unit) + ' c/u</span>' +
+                '</li>';
+            }).join('');
+            return '<div class="mt-2 rounded-xl border ' + box + ' p-2 ' + size + '">' +
+                '<div class="font-extrabold uppercase tracking-wider text-[10px] ' + head + ' mb-1"><i class="fa-solid fa-layer-group"></i> Precios por cantidad</div>' +
+                '<ul class="space-y-0.5">' + rows + '</ul>' +
+                '<p class="text-[10px] text-gray-400 mt-1">Las unidades se suman por categoría.</p>' +
+            '</div>';
         }
 
         // Precio unitario con el escalón mayorista aplicado (descuento en % o en U$S por unidad).
@@ -3225,9 +3290,26 @@
             updateProfitSummary();
         }
 
+        // El nickname se recuerda en este dispositivo para que no haya que volver a escribirlo
+        // después de cerrar sesión (la cuenta en sí queda guardada en la base de datos).
+        var SAVED_NICKNAME_KEY = 'end_wholesale_nickname';
+        function savedNickname() {
+            try { return localStorage.getItem(SAVED_NICKNAME_KEY) || ''; } catch (error) { return ''; }
+        }
+        function rememberNickname(nickname) {
+            try { if (nickname) localStorage.setItem(SAVED_NICKNAME_KEY, nickname); } catch (error) { /* sin almacenamiento */ }
+        }
+
         function openWholesaleModal() {
             if (isWholesaleActive) {
                 document.getElementById('wholesale-session-controls').classList.remove('hidden');
+            } else {
+                var known = savedNickname();
+                if (known) {
+                    switchWholesaleTab('login');
+                    var loginUser = document.getElementById('wholesale-login-user');
+                    if (loginUser && !loginUser.value) loginUser.value = known;
+                }
             }
             var modal = document.getElementById('wholesale-modal');
             if (modal) modal.classList.remove('hidden');
@@ -3413,6 +3495,7 @@
                 ? 'flex items-center space-x-1.5 bg-emerald-600 text-white border border-emerald-500 px-3 py-1.5 rounded-xl font-bold text-xs shadow transition'
                 : 'flex items-center space-x-1.5 bg-emerald-900/60 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/60 px-3 py-1.5 rounded-xl font-bold text-xs transition shadow-sm';
             if (btnText) btnText.innerText = isWholesaleActive ? 'Mayorista (' + nickname + ')' : 'Modo Mayorista';
+            if (isWholesaleActive) rememberNickname(nickname);
         }
 
         async function wholesaleRequest(method, body) {
@@ -3436,12 +3519,17 @@
             try { localStorage.removeItem('end_wholesale_user'); } catch (error) { /* sin almacenamiento */ }
             setWholesaleState(null);
             closeWholesaleModal();
+            var known = savedNickname();
+            var loginUser = document.getElementById('wholesale-login-user');
+            if (known && loginUser) loginUser.value = known;
+            switchWholesaleTab('login');
             await loadCatalog();
         }
 
         async function wholesaleSignIn(action, username, pass) {
             var result = await wholesaleRequest('POST', { action: action, nickname: username, password: pass });
             try { localStorage.removeItem('end_wholesale_user'); } catch (error) { /* sin almacenamiento */ }
+            rememberNickname(result.nickname);
             closeWholesaleModal();
             await loadCatalog();
             if (!isWholesaleActive) throw new Error('No se pudieron cargar los precios mayoristas. Recargá la página.');
