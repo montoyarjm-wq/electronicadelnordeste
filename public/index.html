@@ -424,6 +424,53 @@
 
             <p id="catalog-save-status" role="status" aria-live="polite" class="text-sm text-amber-400">Cargando catálogo guardado…</p>
 
+            <!-- CARGA MASIVA DE PRODUCTOS (EXCEL / CSV / CÓDIGO DE IA) -->
+            <div id="bulk-import" class="bg-gray-900 p-6 rounded-3xl shadow-sm border border-gray-800 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h4 class="text-base font-extrabold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-file-import text-emerald-400"></i> Carga Masiva de Productos
+                    </h4>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="downloadBulkTemplate()" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 rounded-lg text-xs font-bold"><i class="fa-solid fa-download"></i> Descargar plantilla</button>
+                        <button type="button" onclick="copyBulkPrompt(this)" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 rounded-lg text-xs font-bold"><i class="fa-solid fa-robot"></i> Copiar pedido para la IA</button>
+                    </div>
+                </div>
+                <p class="text-xs text-gray-400">Subí un Excel (.xlsx, .xls), un CSV, o pegá el código que te preparó la IA (JSON o tabla CSV). Columnas: <strong>nombre</strong>, <strong>categoria</strong> y <strong>costo</strong>. El <strong>valor</strong> (precio de venta en USD) es opcional: si no lo ponés, se calcula solo con la ganancia que elijas abajo, y también podés escribirlo a mano en la vista previa. Otras opcionales: subcategoria, marca, mayorista, imagen, descripcion, oferta. Las categorías y subcategorías que no existan se crean solas. Antes de publicar vas a ver una vista previa.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <label class="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-gray-700 hover:border-emerald-500 rounded-2xl p-6 text-center cursor-pointer transition">
+                        <i class="fa-solid fa-file-excel text-3xl text-emerald-400"></i>
+                        <span class="text-sm font-bold text-white">Elegir archivo Excel o CSV</span>
+                        <span id="bulk-file-name" class="text-[11px] text-gray-400">.xlsx · .xls · .csv · .json</span>
+                        <input type="file" id="bulk-file" accept=".xlsx,.xls,.csv,.json,.txt" class="hidden" onchange="handleBulkFile(this)">
+                    </label>
+                    <div class="flex flex-col gap-2">
+                        <textarea id="bulk-text" rows="5" placeholder='Pegá acá el código de la IA. Ej:&#10;[{"nombre":"iPhone 15 128GB","categoria":"Smartphones","costo":650,"valor":780}]' class="w-full flex-1 border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-xs font-mono"></textarea>
+                        <button type="button" onclick="handleBulkText()" class="py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-xl text-xs font-bold"><i class="fa-solid fa-wand-magic-sparkles"></i> Leer código pegado</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="bulk-margin" class="block text-xs font-bold text-gray-300 mb-1">Ganancia minorista (si no hay valor de venta)</label>
+                        <div class="flex gap-2">
+                            <input type="number" id="bulk-margin" value="30" min="0" step="0.01" oninput="renderBulkPreview()" class="no-spin w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
+                            <select id="bulk-margin-mode" onchange="renderBulkPreview()" class="border border-gray-700 bg-gray-800 text-white rounded-xl px-2 py-2 text-sm"><option value="pct">%</option><option value="usd">U$S</option></select>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="bulk-wholesale-margin" class="block text-xs font-bold text-gray-300 mb-1">Ganancia mayorista (opcional, si no hay precio mayorista)</label>
+                        <div class="flex gap-2">
+                            <input type="number" id="bulk-wholesale-margin" min="0" step="0.01" placeholder="Vacío = igual al valor de venta" oninput="renderBulkPreview()" class="no-spin w-full border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
+                            <select id="bulk-wholesale-margin-mode" onchange="renderBulkPreview()" class="border border-gray-700 bg-gray-800 text-white rounded-xl px-2 py-2 text-sm"><option value="pct">%</option><option value="usd">U$S</option></select>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-4 text-xs text-gray-300">
+                    <label class="flex items-center gap-2"><input type="checkbox" id="bulk-update-existing" checked onchange="renderBulkPreview()"> Si el producto ya existe (mismo nombre), actualizar su costo y precio</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" id="bulk-hidden" onchange="renderBulkPreview()"> Publicar ocultos (para revisarlos antes de mostrarlos)</label>
+                </div>
+                <div id="bulk-preview" class="hidden space-y-3"></div>
+            </div>
+
             <!-- LISTADO DE PRODUCTOS (EDITAR / STOCK / OCULTAR) -->
             <div class="bg-gray-900 p-6 rounded-3xl shadow-sm border border-gray-800 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-3">
@@ -3370,6 +3417,415 @@
             isBossModeActive = false;
             showSection('home');
             await loadCatalog();
+        }
+
+        // ===== CARGA MASIVA (EXCEL / CSV / CÓDIGO DE IA) =====
+        var bulkRows = [];
+        var xlsxLoader = null;
+        var BULK_FIELDS = {
+            title: ['nombre', 'producto', 'titulo', 'title', 'name', 'articulo', 'modelo'],
+            category: ['categoria', 'category', 'rubro'],
+            subcategory: ['subcategoria', 'subcategory', 'subrubro'],
+            brand: ['marca', 'brand'],
+            cost: ['costo', 'cost', 'preciocosto', 'costousd', 'compra', 'preciocompra'],
+            price: ['valor', 'precio', 'precioventa', 'venta', 'price', 'preciominorista', 'valorventa', 'preciousd', 'valorusd'],
+            wholesale: ['mayorista', 'preciomayorista', 'wholesale', 'wholesaleprice', 'valormayorista'],
+            offer: ['oferta', 'preciooferta', 'offer', 'offerprice'],
+            image: ['imagen', 'foto', 'image', 'img', 'url', 'urlimagen', 'fotourl'],
+            description: ['descripcion', 'description', 'detalle', 'detalles']
+        };
+
+        function bulkKey(value) {
+            return String(value).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        }
+        function bulkText(value, max) {
+            return String(value === undefined || value === null ? '' : value).replace(/[<>\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 300);
+        }
+        function bulkLongText(value) {
+            return String(value === undefined || value === null ? '' : value).replace(/[<>\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, 3000);
+        }
+        // Acepta 650 · "U$S 1.234,56" · "1,234.56" · "780,5"
+        function bulkNumber(value) {
+            if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+            var s = String(value === undefined || value === null ? '' : value).replace(/[^0-9.,-]/g, '');
+            if (!s || !/\d/.test(s)) return null;
+            var lastComma = s.lastIndexOf(','), lastDot = s.lastIndexOf('.');
+            if (lastComma !== -1 && lastDot !== -1) {
+                s = lastComma > lastDot ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+            } else if (lastComma !== -1) {
+                s = /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(/,/g, '.');
+            } else if (lastDot !== -1 && /^-?\d{1,3}(\.\d{3})+$/.test(s)) {
+                s = s.replace(/\./g, '');
+            }
+            var n = Number(s);
+            return Number.isFinite(n) ? n : null;
+        }
+
+        function parseCSV(text) {
+            var firstLine = text.split(/\r?\n/).find(function(l) { return l.trim(); }) || '';
+            var counts = { ';': firstLine.split(';').length, ',': firstLine.split(',').length, '\t': firstLine.split('\t').length };
+            var sep = Object.keys(counts).sort(function(a, b) { return counts[b] - counts[a]; })[0];
+            var rows = [], row = [], field = '', quoted = false;
+            for (var i = 0; i < text.length; i++) {
+                var ch = text[i];
+                if (quoted) {
+                    if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
+                    else if (ch === '"') quoted = false;
+                    else field += ch;
+                } else if (ch === '"' && field === '') quoted = true;
+                else if (ch === sep) { row.push(field); field = ''; }
+                else if (ch === '\n' || ch === '\r') {
+                    if (ch === '\r' && text[i + 1] === '\n') i++;
+                    row.push(field); rows.push(row); row = []; field = '';
+                } else field += ch;
+            }
+            row.push(field); rows.push(row);
+            rows = rows.filter(function(r) { return r.some(function(c) { return String(c).trim(); }); });
+            if (rows.length < 2) return [];
+            var headers = rows[0];
+            return rows.slice(1).map(function(r) {
+                var obj = {};
+                headers.forEach(function(h, i) { obj[h] = r[i] === undefined ? '' : r[i]; });
+                return obj;
+            });
+        }
+
+        // El código de la IA puede venir en JSON (con o sin ```json) o como tabla CSV.
+        function parseBulkText(text) {
+            var clean = String(text).replace(/^﻿/, '').replace(/```[a-zA-Z]*\s*/g, '').replace(/```/g, '').trim();
+            var start = clean.search(/[\[{]/);
+            if (start !== -1) {
+                var end = Math.max(clean.lastIndexOf(']'), clean.lastIndexOf('}'));
+                try {
+                    var data = JSON.parse(clean.slice(start, end + 1));
+                    if (Array.isArray(data)) return data;
+                    var list = data && Object.keys(data).map(function(k) { return data[k]; }).find(Array.isArray);
+                    if (list) return list;
+                    if (data && typeof data === 'object') return [data];
+                } catch (err) { if (start === 0) throw new Error('El código JSON tiene un error de formato. Pedile a la IA que lo revise.'); }
+            }
+            return parseCSV(clean);
+        }
+
+        function loadXLSX() {
+            if (window.XLSX) return Promise.resolve(window.XLSX);
+            if (!xlsxLoader) {
+                xlsxLoader = new Promise(function(resolve, reject) {
+                    var script = document.createElement('script');
+                    script.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+                    script.onload = function() { resolve(window.XLSX); };
+                    script.onerror = function() { xlsxLoader = null; reject(new Error('No se pudo cargar el lector de Excel. Revisá tu conexión o guardá el archivo como CSV.')); };
+                    document.head.appendChild(script);
+                });
+            }
+            return xlsxLoader;
+        }
+
+        async function handleBulkFile(input) {
+            var file = input.files && input.files[0];
+            if (!file) return;
+            document.getElementById('bulk-file-name').textContent = file.name;
+            try {
+                var raw;
+                if (/\.(xlsx|xls|xlsm|ods)$/i.test(file.name)) {
+                    var XLSX = await loadXLSX();
+                    var book = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+                    raw = [];
+                    book.SheetNames.forEach(function(name) {
+                        raw = raw.concat(XLSX.utils.sheet_to_json(book.Sheets[name], { defval: '', raw: true }));
+                    });
+                } else {
+                    raw = parseBulkText(await file.text());
+                }
+                setBulkRows(raw);
+            } catch (error) {
+                alert('No se pudo leer el archivo. ' + error.message);
+            } finally {
+                input.value = '';
+            }
+        }
+
+        function handleBulkText() {
+            var text = document.getElementById('bulk-text').value;
+            if (!text.trim()) { alert('Pegá primero el código que te dio la IA.'); return; }
+            try { setBulkRows(parseBulkText(text)); }
+            catch (error) { alert(error.message); }
+        }
+
+        function bulkPick(obj, field) {
+            var keys = Object.keys(obj);
+            for (var i = 0; i < BULK_FIELDS[field].length; i++) {
+                var k = keys.find(function(key) { return bulkKey(key) === BULK_FIELDS[field][i]; });
+                if (k !== undefined && String(obj[k]).trim() !== '') return obj[k];
+            }
+            return '';
+        }
+
+        function setBulkRows(raw) {
+            raw = (raw || []).filter(function(r) { return r && typeof r === 'object' && !Array.isArray(r); });
+            if (!raw.length) { alert('No se encontraron productos. Revisá que la primera fila tenga los títulos: nombre, categoria, costo, valor.'); return; }
+            var seen = {};
+            bulkRows = raw.map(function(r) {
+                var row = {
+                    title: bulkText(bulkPick(r, 'title')),
+                    category: bulkText(bulkPick(r, 'category')),
+                    subcategory: bulkText(bulkPick(r, 'subcategory')),
+                    brand: bulkText(bulkPick(r, 'brand')),
+                    cost: bulkNumber(bulkPick(r, 'cost')),
+                    price: bulkNumber(bulkPick(r, 'price')),
+                    wholesale: bulkNumber(bulkPick(r, 'wholesale')),
+                    offer: bulkNumber(bulkPick(r, 'offer')),
+                    image: bulkText(bulkPick(r, 'image'), 2000),
+                    description: bulkLongText(bulkPick(r, 'description')),
+                    error: ''
+                };
+                if (!row.category) row.category = 'General';
+                if (row.image && !/^https?:\/\/[^\s<>"']+$/i.test(row.image)) row.image = '';
+                if (!row.title) row.error = 'Falta el nombre';
+                else if (row.price !== null && row.price < 0) row.error = 'Valor de venta inválido';
+                else if (row.cost !== null && row.cost < 0) row.error = 'Costo inválido';
+                else if (row.wholesale !== null && row.wholesale < 0) row.error = 'Precio mayorista inválido';
+                else {
+                    var key = row.title.toLowerCase();
+                    if (seen[key]) row.error = 'Repetido en la lista';
+                    seen[key] = true;
+                }
+                return row;
+            }).filter(function(row) { return row.title || row.price !== null; });
+            renderBulkPreview();
+            document.getElementById('bulk-preview').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function bulkExisting(row) {
+            var key = row.title.toLowerCase();
+            return products.find(function(p) { return String(p.title).trim().toLowerCase() === key; });
+        }
+
+        // Ganancia elegida para calcular el precio cuando la fila no trae valor de venta.
+        function bulkMarginSetting(id) {
+            var raw = document.getElementById(id).value;
+            var value = raw === '' ? null : Number(raw);
+            return { value: value !== null && Number.isFinite(value) && value >= 0 ? value : null, mode: document.getElementById(id + '-mode').value === 'usd' ? 'usd' : 'pct' };
+        }
+        function bulkPrice(row) {
+            if (row.price > 0) return row.price;
+            var m = bulkMarginSetting('bulk-margin');
+            return row.cost > 0 && m.value !== null ? priceFromCost(row.cost, m.value, m.mode) : null;
+        }
+        function bulkWholesale(row) {
+            if (row.wholesale !== null && row.wholesale > 0) return row.wholesale;
+            var m = bulkMarginSetting('bulk-wholesale-margin');
+            return row.cost > 0 && m.value !== null ? priceFromCost(row.cost, m.value, m.mode) : null;
+        }
+        function bulkError(row) {
+            if (row.error) return row.error;
+            if (!(bulkPrice(row) > 0)) return row.cost > 0 ? 'Elegí una ganancia o escribí el valor' : 'Falta el costo o el valor de venta';
+            return '';
+        }
+        function setBulkPrice(i, value) {
+            var row = bulkRows[i];
+            if (!row) return;
+            var n = String(value).trim() === '' ? null : bulkNumber(value);
+            row.price = n !== null && n > 0 ? n : null;
+            renderBulkPreview();
+        }
+
+        function bulkStatus(row) {
+            if (bulkError(row)) return 'error';
+            if (bulkExisting(row)) return document.getElementById('bulk-update-existing').checked ? 'update' : 'skip';
+            return 'new';
+        }
+
+        function renderBulkPreview() {
+            var box = document.getElementById('bulk-preview');
+            if (!bulkRows.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+            var stats = { new: 0, update: 0, skip: 0, error: 0 };
+            var labels = {
+                new: '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">Nuevo</span>',
+                update: '<span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-bold">Actualiza</span>',
+                skip: '<span class="px-2 py-0.5 rounded-full bg-gray-700 text-gray-300 font-bold">Ya existe</span>',
+                error: '<span class="px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 font-bold">Error</span>'
+            };
+            var newCats = {};
+            var rowsHTML = bulkRows.map(function(row, i) {
+                var st = bulkStatus(row);
+                stats[st]++;
+                if (st !== 'error' && !categories.some(function(c) { return c.name.toLowerCase() === row.category.toLowerCase(); })) newCats[row.category.toLowerCase()] = row.category;
+                if (i >= 400) return '';
+                var price = bulkPrice(row);
+                var gain = row.cost > 0 && price > 0 ? price - row.cost : null;
+                var err = bulkError(row);
+                return '<tr class="border-t border-gray-800">' +
+                    '<td class="py-1.5 pr-2 whitespace-nowrap">' + labels[st] + (err ? ' <span class="text-red-300">' + escapeHTML(err) + '</span>' : '') + '</td>' +
+                    '<td class="py-1.5 pr-2 text-white">' + escapeHTML(row.title || '—') + '</td>' +
+                    '<td class="py-1.5 pr-2">' + escapeHTML(row.category) + (row.subcategory ? ' › ' + escapeHTML(row.subcategory) : '') + '</td>' +
+                    '<td class="py-1.5 pr-2 text-right">' + (row.cost !== null ? row.cost.toFixed(2) : '—') + '</td>' +
+                    '<td class="py-1.5 pr-2 text-right">' + (row.error ? '—' :
+                        '<input type="text" inputmode="decimal" value="' + (row.price > 0 ? row.price : '') + '" placeholder="' + (price > 0 ? 'Auto ' + price.toFixed(2) : 'U$S') + '" title="Escribí el valor de venta o dejalo vacío para calcularlo con la ganancia" onchange="setBulkPrice(' + i + ', this.value)" class="w-24 text-right border ' + (row.price > 0 ? 'border-gray-600 text-white font-bold' : 'border-dashed border-gray-600 placeholder-emerald-300') + ' bg-gray-800 rounded-lg px-2 py-1 text-xs">') + '</td>' +
+                    '<td class="py-1.5 text-right ' + (gain !== null && gain < 0 ? 'text-red-400' : 'text-emerald-300') + '">' + (gain !== null ? gain.toFixed(2) : '—') + '</td>' +
+                    '</tr>';
+            }).join('');
+            var toPublish = stats.new + stats.update;
+            var catList = Object.keys(newCats).map(function(k) { return newCats[k]; });
+            box.classList.remove('hidden');
+            box.innerHTML =
+                '<div class="flex flex-wrap gap-3 text-xs">' +
+                    '<span class="text-emerald-300 font-bold">' + stats.new + ' nuevos</span>' +
+                    '<span class="text-sky-300 font-bold">' + stats.update + ' a actualizar</span>' +
+                    (stats.skip ? '<span class="text-gray-300 font-bold">' + stats.skip + ' ya existen (se omiten)</span>' : '') +
+                    (stats.error ? '<span class="text-red-300 font-bold">' + stats.error + ' con errores (se omiten)</span>' : '') +
+                '</div>' +
+                (catList.length ? '<p class="text-xs text-amber-300">Se van a crear las categorías: ' + catList.map(escapeHTML).join(', ') + '</p>' : '') +
+                '<div class="max-h-80 overflow-auto rounded-xl border border-gray-800 p-2">' +
+                    '<table class="w-full text-xs text-gray-300"><thead><tr class="text-left text-gray-400">' +
+                        '<th class="pb-1 pr-2">Estado</th><th class="pb-1 pr-2">Nombre</th><th class="pb-1 pr-2">Categoría</th>' +
+                        '<th class="pb-1 pr-2 text-right">Costo U$S</th><th class="pb-1 pr-2 text-right">Valor U$S <span class="font-normal">(editable)</span></th><th class="pb-1 text-right">Ganancia</th>' +
+                    '</tr></thead><tbody>' + rowsHTML + '</tbody></table>' +
+                    (bulkRows.length > 400 ? '<p class="text-[11px] text-gray-400 pt-2">Mostrando 400 de ' + bulkRows.length + ' filas.</p>' : '') +
+                '</div>' +
+                '<div class="flex flex-wrap gap-2">' +
+                    '<button type="button" onclick="publishBulkRows()" ' + (toPublish ? '' : 'disabled') + ' class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white rounded-xl text-xs font-bold shadow"><i class="fa-solid fa-cloud-arrow-up"></i> Publicar ' + toPublish + ' productos</button>' +
+                    '<button type="button" onclick="clearBulkRows()" class="px-4 py-2.5 bg-gray-800 hover:bg-gray-700 text-gray-200 rounded-xl text-xs font-bold">Cancelar</button>' +
+                '</div>';
+        }
+
+        function clearBulkRows() {
+            bulkRows = [];
+            document.getElementById('bulk-file-name').textContent = '.xlsx · .xls · .csv · .json';
+            renderBulkPreview();
+        }
+
+        function bulkPlaceholder(title) {
+            return 'https://placehold.co/400x400/1e1b4b/ffffff?text=' + encodeURIComponent(title.slice(0, 40)).replace(/'/g, '%27');
+        }
+
+        function applyBulkPrices(target, row) {
+            var price = bulkPrice(row);
+            var wholesale = bulkWholesale(row);
+            target.price = round2(price);
+            if (wholesale !== null) target.wholesalePrice = round2(wholesale);
+            else if (!hasWholesalePrice(target)) target.wholesalePrice = round2(price);
+            if (row.offer !== null) {
+                target.isOffer = row.offer > 0;
+                target.offerPrice = row.offer > 0 ? round2(row.offer) : 0;
+            }
+            if (row.cost !== null) {
+                target.cost = round2(row.cost);
+                // Se guarda la ganancia usada para que, al cambiar el costo después, los precios se recalculen igual.
+                var m = bulkMarginSetting('bulk-margin'), wm = bulkMarginSetting('bulk-wholesale-margin');
+                var cost = target.cost;
+                function keep(p, setting, given) {
+                    if (!given && setting.value !== null) return { margin: setting.value, mode: setting.mode };
+                    return cost > 0 ? { margin: Math.max(0, marginFromPrice(cost, p, 'usd')), mode: 'usd' } : null;
+                }
+                var r = keep(target.price, m, row.price > 0), w = keep(target.wholesalePrice, wm, row.wholesale > 0);
+                if (r) { target.margin = r.margin; target.marginMode = r.mode; } else delete target.margin;
+                if (w) { target.wholesaleMargin = w.margin; target.wholesaleMarginMode = w.mode; } else delete target.wholesaleMargin;
+            }
+        }
+
+        async function publishBulkRows() {
+            if (!canEditCatalog()) return;
+            var previous = catalogSnapshot();
+            var hidden = document.getElementById('bulk-hidden').checked;
+            var created = 0, updated = 0;
+            var nextId = products.length ? Math.max.apply(null, products.map(function(p) { return p.id; })) + 1 : 1;
+            bulkRows.forEach(function(row) {
+                var st = bulkStatus(row);
+                if (st !== 'new' && st !== 'update') return;
+                var cat = categories.find(function(c) { return c.name.toLowerCase() === row.category.toLowerCase(); });
+                if (!cat) { cat = { name: row.category, subcategories: [] }; categories.push(cat); }
+                var sub = '';
+                if (row.subcategory) {
+                    sub = cat.subcategories.find(function(s) { return s.toLowerCase() === row.subcategory.toLowerCase(); }) || '';
+                    if (!sub) { sub = row.subcategory; cat.subcategories.push(sub); }
+                }
+                if (st === 'update') {
+                    var p = bulkExisting(row);
+                    applyBulkPrices(p, row);
+                    p.category = cat.name;
+                    if (sub) p.subcategory = sub;
+                    if (row.brand) p.brand = row.brand;
+                    if (row.image) p.image = row.image;
+                    if (row.description) p.description = row.description;
+                    updated++;
+                    return;
+                }
+                var gbMatch = row.title.match(/\b(\d+\s?(GB|TB))\b/i);
+                var product = {
+                    id: nextId++,
+                    title: row.title,
+                    category: cat.name,
+                    subcategory: sub || cat.subcategories[0] || '',
+                    brand: row.brand,
+                    gb: gbMatch ? gbMatch[1].replace(/\s/g, '').toUpperCase() : '',
+                    price: 0,
+                    wholesalePrice: 0,
+                    offerPrice: 0,
+                    isOffer: false,
+                    isTopViewed: false,
+                    image: row.image || bulkPlaceholder(row.title),
+                    description: row.description,
+                    stock: 'in',
+                    hidden: hidden,
+                    wholesaleTierMode: 'pct',
+                    wholesaleTiers: { t1: 0, t2: 0, t3: 0, t4: 0 },
+                    wholesaleTierQty: { q1: DEFAULT_TIER_QTY[0], q2: DEFAULT_TIER_QTY[1], q3: DEFAULT_TIER_QTY[2], q4: DEFAULT_TIER_QTY[3] }
+                };
+                applyBulkPrices(product, row);
+                products.push(product);
+                created++;
+            });
+            if (!created && !updated) { alert('No hay productos para publicar.'); return; }
+            if (await persistCatalog(previous)) {
+                clearBulkRows();
+                document.getElementById('bulk-text').value = '';
+                alert('¡Listo! Se publicaron ' + created + ' productos nuevos' + (updated ? ' y se actualizaron ' + updated : '') + '.' +
+                    (hidden ? '\n\nQuedaron ocultos: activalos desde la lista de productos cuando quieras mostrarlos.' : ''));
+            }
+        }
+
+        var BULK_TEMPLATE = [
+            ['nombre', 'categoria', 'subcategoria', 'marca', 'costo', 'valor', 'mayorista', 'imagen', 'descripcion'],
+            ['iPhone 15 128GB Negro', 'Smartphones', 'iPhone', 'Apple', 650, 780, 720, '', 'Nuevo, sellado, garantía oficial'],
+            ['Parlante JBL Flip 6', 'Audio & Sonido', 'Parlantes Bluetooth', 'JBL', 85, 120, 105, '', '']
+        ];
+
+        async function downloadBulkTemplate() {
+            try {
+                var XLSX = await loadXLSX();
+                var book = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(BULK_TEMPLATE), 'Productos');
+                XLSX.writeFile(book, 'plantilla-productos.xlsx');
+            } catch (error) {
+                var csv = '﻿' + BULK_TEMPLATE.map(function(r) { return r.map(function(c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(';'); }).join('\r\n');
+                var link = document.createElement('a');
+                link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+                link.download = 'plantilla-productos.csv';
+                link.click();
+                setTimeout(function() { URL.revokeObjectURL(link.href); }, 1000);
+            }
+        }
+
+        function copyBulkPrompt(button) {
+            var cats = categories.map(function(c) { return c.name + (c.subcategories.length ? ' (' + c.subcategories.join(', ') + ')' : ''); }).join('; ');
+            var prompt = 'Convertí la siguiente lista de productos en un código JSON para cargar en mi tienda. ' +
+                'Devolvé SOLO un arreglo JSON, sin explicaciones, donde cada producto tenga estos campos:\n' +
+                '- "nombre": nombre completo del producto (incluí modelo, capacidad y color si los hay)\n' +
+                '- "categoria": categoría principal\n' +
+                '- "subcategoria": subcategoría (opcional)\n' +
+                '- "marca": marca (opcional)\n' +
+                '- "costo": costo en dólares, solo el número\n' +
+                '- "valor": precio de venta en dólares, solo el número (opcional: si no lo tengo, omitilo y se calcula con mi ganancia)\n' +
+                '- "mayorista": precio mayorista en dólares (opcional)\n' +
+                '- "descripcion": descripción corta (opcional)\n' +
+                'Usá punto para los decimales. Si es posible, usá estas categorías existentes: ' + cats + '.\n' +
+                'Ejemplo: [{"nombre":"iPhone 15 128GB Negro","categoria":"Smartphones","subcategoria":"iPhone","marca":"Apple","costo":650,"valor":780}]\n\n' +
+                'Mi lista:\n';
+            var done = function() { var old = button.innerHTML; button.innerHTML = '<i class="fa-solid fa-check"></i> ¡Copiado!'; setTimeout(function() { button.innerHTML = old; }, 2000); };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(prompt).then(done, function() { window.prompt('Copiá este texto:', prompt); });
+            } else window.prompt('Copiá este texto:', prompt);
         }
 
         function renderBossCategorySelect() {
