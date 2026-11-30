@@ -311,6 +311,14 @@
                         <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow">Agregar Subcategoría</button>
                     </form>
                 </div>
+
+                <!-- Categorías existentes (eliminar) -->
+                <div class="md:col-span-2 bg-gray-900 p-6 rounded-3xl shadow-sm border border-gray-800 space-y-3">
+                    <h4 class="text-base font-extrabold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-folder-tree text-indigo-400"></i> Categorías y Subcategorías
+                    </h4>
+                    <div id="boss-category-list" class="space-y-2"></div>
+                </div>
             </div>
 
             <!-- COTIZACIÓN DEL DÓLAR -->
@@ -480,6 +488,12 @@
                     <input type="search" id="boss-product-search" oninput="renderBossProductList()" placeholder="Buscar producto…" class="w-full sm:w-64 border border-gray-700 bg-gray-800 text-white rounded-xl px-3 py-2 text-sm">
                 </div>
                 <p class="text-xs text-gray-400">Usá ▲▼ para elegir el orden en que aparecen en la tienda (orden "Destacados"). Cambiá el stock o ocultá un producto al instante. Los productos ocultos no los ve nadie más que vos.</p>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <label class="flex items-center gap-2 text-xs font-bold text-gray-300 cursor-pointer">
+                        <input type="checkbox" id="boss-select-all" onchange="toggleSelectAllBossProducts(this.checked)" class="w-4 h-4 accent-indigo-500"> Seleccionar todos
+                    </label>
+                    <button type="button" id="boss-delete-selected" onclick="deleteSelectedProducts()" class="hidden px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-700 text-white"><i class="fa-solid fa-trash-can"></i> <span id="boss-delete-selected-label">Eliminar seleccionados (0)</span></button>
+                </div>
                 <div id="boss-product-list" class="divide-y divide-gray-800 max-h-[32rem] overflow-y-auto"></div>
             </div>
 
@@ -884,6 +898,7 @@
             renderCategoryFilters();
             renderBossCategorySelect();
             renderBossCategoryManagementSelects();
+            renderBossCategoryList();
             renderBossProductList();
             updateCartUI();
         }
@@ -1949,10 +1964,17 @@
             if (!box) return;
             var q = (document.getElementById('boss-product-search')?.value || '').toLowerCase().trim();
             var items = products.filter(function(p) { return productMatchesSearch(p, q); });
+            // Solo se conservan seleccionados los productos que siguen existiendo.
+            Object.keys(bossSelectedIds).forEach(function(id) {
+                if (!products.some(function(p) { return p.id === Number(id); })) delete bossSelectedIds[id];
+            });
+            bossVisibleIds = items.map(function(p) { return p.id; });
+            updateBossSelectionUI();
             if (!items.length) { box.innerHTML = '<p class="text-xs text-gray-400 py-4 text-center">No hay productos.</p>'; return; }
             box.innerHTML = items.map(function(p) {
                 var stock = productStock(p);
                 return '<div class="flex flex-wrap items-center gap-3 py-3 ' + (p.hidden ? 'opacity-60' : '') + '">' +
+                    '<input type="checkbox" onchange="toggleBossProductSelection(' + p.id + ', this.checked)"' + (bossSelectedIds[p.id] ? ' checked' : '') + ' aria-label="Seleccionar producto" class="w-4 h-4 accent-indigo-500 flex-shrink-0">' +
                     '<div class="flex flex-col gap-1">' +
                         '<button type="button" onclick="moveProduct(' + p.id + ', -1)" title="Subir en la tienda" aria-label="Subir" class="px-1.5 py-0.5 rounded bg-gray-700 hover:bg-gray-600 text-white text-[10px]">▲</button>' +
                         '<button type="button" onclick="moveProduct(' + p.id + ', 1)" title="Bajar en la tienda" aria-label="Bajar" class="px-1.5 py-0.5 rounded bg-gray-700 hover:bg-gray-600 text-white text-[10px]">▼</button>' +
@@ -1975,6 +1997,49 @@
                     '<button type="button" onclick="deleteProductInBoss(' + p.id + ')" aria-label="Eliminar" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-700 text-white"><i class="fa-solid fa-trash-can"></i></button>' +
                 '</div>';
             }).join('');
+        }
+
+        // ===== SELECCIÓN MÚLTIPLE Y ELIMINACIÓN MASIVA (MODO JEFE) =====
+        var bossSelectedIds = {};
+        var bossVisibleIds = [];
+
+        function bossSelectedCount() { return Object.keys(bossSelectedIds).length; }
+
+        function updateBossSelectionUI() {
+            var count = bossSelectedCount();
+            var btn = document.getElementById('boss-delete-selected');
+            var label = document.getElementById('boss-delete-selected-label');
+            if (btn) btn.classList.toggle('hidden', count === 0);
+            if (label) label.textContent = 'Eliminar seleccionados (' + count + ')';
+            var all = document.getElementById('boss-select-all');
+            if (all) {
+                var selectedVisible = bossVisibleIds.filter(function(id) { return bossSelectedIds[id]; }).length;
+                all.checked = bossVisibleIds.length > 0 && selectedVisible === bossVisibleIds.length;
+                all.indeterminate = selectedVisible > 0 && selectedVisible < bossVisibleIds.length;
+            }
+        }
+
+        function toggleBossProductSelection(id, checked) {
+            if (checked) bossSelectedIds[Number(id)] = true; else delete bossSelectedIds[Number(id)];
+            updateBossSelectionUI();
+        }
+
+        function toggleSelectAllBossProducts(checked) {
+            bossVisibleIds.forEach(function(id) { if (checked) bossSelectedIds[id] = true; else delete bossSelectedIds[id]; });
+            renderBossProductList();
+        }
+
+        async function deleteSelectedProducts() {
+            var ids = Object.keys(bossSelectedIds).map(Number);
+            if (!ids.length) return;
+            if (!canEditCatalog()) return;
+            if (!confirm('¿Estás seguro de que deseas eliminar ' + ids.length + (ids.length === 1 ? ' producto' : ' productos') + '? Esta acción no se puede deshacer.')) return;
+            var previous = catalogSnapshot();
+            products = products.filter(function(p) { return ids.indexOf(p.id) === -1; });
+            if (await persistCatalog(previous)) {
+                bossSelectedIds = {};
+                renderBossProductList();
+            }
         }
 
         async function setProductStock(id, stock) {
@@ -3842,6 +3907,71 @@
             targetSelect.innerHTML = categories.map(function(c) {
                 return '<option value="' + escapeHTML(c.name) + '">' + escapeHTML(c.name) + '</option>';
             }).join('');
+        }
+
+        function renderBossCategoryList() {
+            var box = document.getElementById('boss-category-list');
+            if (!box) return;
+            if (!categories.length) { box.innerHTML = '<p class="text-xs text-gray-400">No hay categorías.</p>'; return; }
+            box.innerHTML = categories.map(function(c, i) {
+                var count = products.filter(function(p) { return p.category === c.name; }).length;
+                var subs = c.subcategories.map(function(s, j) {
+                    return '<span class="inline-flex items-center gap-1.5 bg-gray-800 text-gray-200 rounded-lg pl-2.5 pr-1 py-1 text-[11px] font-semibold">' + escapeHTML(s) +
+                        '<button type="button" onclick="deleteSubcategoryInBoss(' + i + ', ' + j + ')" title="Eliminar subcategoría" aria-label="Eliminar subcategoría" class="px-1.5 py-0.5 rounded text-red-400 hover:bg-red-600 hover:text-white"><i class="fa-solid fa-trash-can text-[10px]"></i></button>' +
+                    '</span>';
+                }).join('');
+                return '<div class="border border-gray-800 rounded-xl p-3 space-y-2">' +
+                    '<div class="flex items-center justify-between gap-2">' +
+                        '<p class="text-sm font-bold text-white">' + escapeHTML(c.name) + ' <span class="text-[11px] font-semibold text-gray-400">(' + count + (count === 1 ? ' producto' : ' productos') + ')</span></p>' +
+                        '<button type="button" onclick="deleteCategoryInBoss(' + i + ')" title="Eliminar categoría" aria-label="Eliminar categoría" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-700 text-white"><i class="fa-solid fa-trash-can"></i></button>' +
+                    '</div>' +
+                    (subs ? '<div class="flex flex-wrap gap-2">' + subs + '</div>' : '<p class="text-[11px] text-gray-500">Sin subcategorías.</p>') +
+                '</div>';
+            }).join('');
+        }
+
+        async function deleteCategoryInBoss(index) {
+            if (!canEditCatalog()) return;
+            var cat = categories[index];
+            if (!cat) return;
+            var affected = products.filter(function(p) { return p.category === cat.name; });
+            var others = categories.filter(function(c, i) { return i !== index; });
+            var target = null;
+            if (affected.length) {
+                if (!others.length) {
+                    alert('No podés eliminar la única categoría mientras tenga productos. Creá otra categoría primero.');
+                    return;
+                }
+                var options = others.map(function(c, i) { return (i + 1) + '. ' + c.name; }).join('\n');
+                var answer = prompt('La categoría "' + cat.name + '" tiene ' + affected.length + (affected.length === 1 ? ' producto' : ' productos') + '.\n¿A qué categoría los movemos? Escribí el número:\n\n' + options, '1');
+                if (answer === null) return;
+                var n = parseInt(answer, 10);
+                if (!(n >= 1 && n <= others.length)) { alert('Número de categoría inválido.'); return; }
+                target = others[n - 1];
+            }
+            var msg = '¿Eliminar la categoría "' + cat.name + '"' + (cat.subcategories.length ? ' y sus ' + cat.subcategories.length + ' subcategorías' : '') + '?' +
+                (target ? '\nSus productos pasarán a "' + target.name + '" (sin subcategoría).' : '');
+            if (!confirm(msg)) return;
+            var previous = catalogSnapshot();
+            affected.forEach(function(p) { p.category = target.name; p.subcategory = ''; });
+            categories.splice(index, 1);
+            if (selectedCategoryFilter === cat.name || cat.subcategories.indexOf(selectedCategoryFilter) !== -1) selectedCategoryFilter = 'ALL';
+            await persistCatalog(previous);
+        }
+
+        async function deleteSubcategoryInBoss(catIndex, subIndex) {
+            if (!canEditCatalog()) return;
+            var cat = categories[catIndex];
+            if (!cat || cat.subcategories[subIndex] === undefined) return;
+            var sub = cat.subcategories[subIndex];
+            var affected = products.filter(function(p) { return p.category === cat.name && p.subcategory === sub; });
+            if (!confirm('¿Eliminar la subcategoría "' + sub + '" de "' + cat.name + '"?' +
+                (affected.length ? '\n' + affected.length + (affected.length === 1 ? ' producto quedará' : ' productos quedarán') + ' en "' + cat.name + '" sin subcategoría.' : ''))) return;
+            var previous = catalogSnapshot();
+            affected.forEach(function(p) { p.subcategory = ''; });
+            cat.subcategories.splice(subIndex, 1);
+            if (selectedCategoryFilter === sub) selectedCategoryFilter = 'ALL';
+            await persistCatalog(previous);
         }
 
         async function handleAddNewCategory(e) {
